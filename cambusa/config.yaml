@@ -1,0 +1,31 @@
+name: Cambusa
+version: "0.1.0"
+slug: cambusa
+description: La dispensa di casa — scorte, scadenze e lista della spesa, con Claude
+url: https://github.com/dryrocknroll/cambusa-ha
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:food-variant
+panel_title: Cambusa
+ports:
+  8765/tcp: 8765
+ports_description:
+  8765/tcp: Connettore MCP (Claude e Assist)
+watchdog: http://[HOST]:[PORT:8765]/health
+backup: hot
+options:
+  anthropic_api_key: ""
+  model: claude-sonnet-5-5
+  model_fast: claude-haiku-5-5
+  mcp_token: ""
+schema:
+  anthropic_api_key: password?
+  model: str?
+  model_fast: str?
+  mcp_token: password?

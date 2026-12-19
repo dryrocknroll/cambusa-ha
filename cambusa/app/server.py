@@ -1,0 +1,986 @@
+#!/usr/bin/env python3
+"""Cambusa — la dispensa di casa per Home Assistant.
+
+Due server HTTP nello stesso processo:
+  * porta UI (ingress di Home Assistant): interfaccia web + API JSON per l'app;
+  * porta MCP: connettore Model Context Protocol per Claude e per Assist,
+    protetto da un token segreto nel percorso (/mcp/<token>) o in Authorization.
+
+Solo libreria standard di Python: nessuna dipendenza da installare.
+"""
+import base64
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import sys
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote, urlparse
+
+VERSION = "0.1.0"
+DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
+WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
+UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
+MCP_PORT = int(os.environ.get("CAMBUSA_MCP_PORT", "8765"))
+# In produzione l'interfaccia risponde solo al proxy ingress di Home Assistant.
+INGRESS_IPS = {"172.30.32.2"}
+DEV = os.environ.get("CAMBUSA_DEV") == "1"
+
+COLLECTIONS = {"items", "routines", "shopping", "recipes", "receipts", "config"}
+ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
+MAX_DOC = 256 * 1024
+MAX_BODY = 25 * 1024 * 1024
+OPS = {"==", "!=", "<", "<=", ">", ">=", "in", "not-in", "array-contains"}
+
+
+def log(*a):
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
+
+
+# --------------------------------------------------------------------------
+# Opzioni dell'add-on
+# --------------------------------------------------------------------------
+def load_options():
+    opt = {}
+    try:
+        with open(os.path.join(DATA_DIR, "options.json"), encoding="utf-8") as f:
+            opt = json.load(f) or {}
+    except FileNotFoundError:
+        pass
+    except Exception as e:  # pragma: no cover
+        log("Opzioni illeggibili:", e)
+    for k in ("anthropic_api_key", "model", "model_fast", "mcp_token"):
+        env = os.environ.get("CAMBUSA_" + k.upper())
+        if env:
+            opt[k] = env
+    tok = (opt.get("mcp_token") or "").strip()
+    if len(tok) < 16:
+        p = os.path.join(DATA_DIR, "mcp_token.txt")
+        try:
+            with open(p, encoding="utf-8") as f:
+                tok = f.read().strip()
+        except FileNotFoundError:
+            tok = ""
+        if len(tok) < 16:
+            tok = secrets.token_urlsafe(24)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(tok)
+    opt["mcp_token"] = tok
+    opt["model"] = (opt.get("model") or "claude-sonnet-5-5").strip()
+    opt["model_fast"] = (opt.get("model_fast") or "claude-haiku-5-5").strip()
+    return opt
+
+
+# --------------------------------------------------------------------------
+# Archivio documenti (stesso modello dell'artefatto: collezioni di JSON)
+# --------------------------------------------------------------------------
+class Conflict(Exception):
+    pass
+
+
+class BadRequest(Exception):
+    pass
+
+
+class Store:
+    def __init__(self, path):
+        self.lock = threading.RLock()
+        self.c = sqlite3.connect(path, check_same_thread=False)
+        with self.lock:
+            self.c.execute("PRAGMA journal_mode=WAL")
+            self.c.execute(
+                "CREATE TABLE IF NOT EXISTS docs(col TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,"
+                " version INTEGER NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(col, id))"
+            )
+            self.c.execute("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)")
+            self.c.commit()
+
+    @staticmethod
+    def split(path):
+        parts = [unquote(p) for p in str(path or "").strip("/").split("/")]
+        if len(parts) != 2:
+            raise BadRequest(f"Percorso non valido: {path!r} (atteso collezione/id)")
+        col, did = parts
+        if col not in COLLECTIONS:
+            raise BadRequest(f"Collezione sconosciuta: {col}")
+        if not ID_RE.match(did):
+            raise BadRequest(f"Id non valido: {did!r}")
+        return col, did
+
+    def rev(self):
+        with self.lock:
+            r = self.c.execute("SELECT v FROM meta WHERE k='rev'").fetchone()
+            return int(r[0]) if r else 0
+
+    def count(self):
+        with self.lock:
+            return self.c.execute("SELECT COUNT(*) FROM docs").fetchone()[0]
+
+    def _row(self, r):
+        return {"id": r[0], "data": json.loads(r[1]), "version": r[2], "updatedAt": r[3]}
+
+    def list(self, col):
+        if col not in COLLECTIONS:
+            raise BadRequest(f"Collezione sconosciuta: {col}")
+        with self.lock:
+            rows = self.c.execute(
+                "SELECT id, data, version, updated FROM docs WHERE col=? ORDER BY id", (col,)
+            ).fetchall()
+        return [self._row(r) for r in rows]
+
+    def get(self, col, did):
+        with self.lock:
+            r = self.c.execute(
+                "SELECT id, data, version, updated FROM docs WHERE col=? AND id=?", (col, did)
+            ).fetchone()
+        return self._row(r) if r else None
+
+    @staticmethod
+    def _merge(base, patch):
+        out = dict(base)
+        for k, v in patch.items():
+            if isinstance(v, dict) and v.get("__delete__") is True:
+                out.pop(k, None)
+            elif isinstance(v, dict) and isinstance(out.get(k), dict):
+                out[k] = Store._merge(out[k], v)
+            else:
+                out[k] = v
+        return out
+
+    def write(self, ops):
+        """Scrittura atomica: tutte le operazioni o nessuna."""
+        if not isinstance(ops, list) or not ops:
+            raise BadRequest("Nessuna operazione")
+        if len(ops) > 200:
+            raise BadRequest("Troppe operazioni in una volta (max 200)")
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        results = []
+        with self.lock:
+            try:
+                for op in ops:
+                    kind = op.get("op")
+                    col, did = self.split(op.get("path"))
+                    cur = self.get(col, did)
+                    if "ifVersion" in op and op["ifVersion"] is not None:
+                        want = int(op["ifVersion"])
+                        have = cur["version"] if cur else None
+                        if have != want:
+                            raise Conflict(f"{col}/{did}: versione attuale {have}, attesa {want}")
+                    if kind == "delete":
+                        self.c.execute("DELETE FROM docs WHERE col=? AND id=?", (col, did))
+                        results.append({"path": f"{col}/{did}", "deleted": True})
+                        continue
+                    data = op.get("data")
+                    if not isinstance(data, dict):
+                        raise BadRequest(f"{col}/{did}: 'data' deve essere un oggetto")
+                    if kind == "set":
+                        new = data
+                    elif kind in ("merge", "update"):
+                        if kind == "update" and not cur:
+                            raise BadRequest(f"{col}/{did}: il documento non esiste")
+                        new = self._merge(cur["data"] if cur else {}, data)
+                    else:
+                        raise BadRequest(f"Operazione sconosciuta: {kind}")
+                    raw = json.dumps(new, ensure_ascii=False, separators=(",", ":"))
+                    if len(raw.encode()) > MAX_DOC:
+                        raise BadRequest(f"{col}/{did}: documento troppo grande")
+                    ver = (cur["version"] + 1) if cur else 1
+                    self.c.execute(
+                        "INSERT INTO docs(col,id,data,version,updated) VALUES(?,?,?,?,?)"
+                        " ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, version=excluded.version,"
+                        " updated=excluded.updated",
+                        (col, did, raw, ver, now),
+                    )
+                    results.append({"path": f"{col}/{did}", "version": ver})
+                self.c.execute(
+                    "INSERT INTO meta(k,v) VALUES('rev','1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1"
+                )
+                self.c.commit()
+            except Exception:
+                self.c.rollback()
+                raise
+        return results
+
+    def export(self):
+        return {c: self.list(c) for c in sorted(COLLECTIONS)}
+
+
+# --------------------------------------------------------------------------
+# Logica della dispensa (porta lato server di alcune funzioni dell'app)
+# --------------------------------------------------------------------------
+def today():
+    return date.today()
+
+
+def ymd(d):
+    return d.isoformat()
+
+
+def parse_day(s):
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except Exception:
+        return None
+
+
+def norm(s):
+    s = unicodedata.normalize("NFD", str(s or "").lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def new_id(prefix="c"):
+    return prefix + format(int(time.time() * 1000), "x") + secrets.token_hex(2)
+
+
+def is_home(it):
+    if not isinstance(it, dict):
+        return False
+    if it.get("homemade") is True:
+        return True
+    t = norm(" ".join([str(it.get("brand") or ""), str(it.get("name") or "")]))
+    return bool(re.search(r"\b(fatt[oaie]|preparat[oaie]|cucinat[oaie]) in casa\b|\bhome ?made\b|\bcasalingh", t))
+
+
+def li_name(it):
+    name = str(it.get("name") or "").strip()
+    brand = str(it.get("brand") or "").strip()
+    if brand and norm(brand) not in norm(name):
+        return f"{name} {brand}".strip()
+    return name
+
+
+def deadline(it):
+    """Data entro cui consumare: la più vicina fra scadenza e limite dopo l'apertura."""
+    exp = parse_day(it.get("expiry"))
+    best, why = exp, ("tmc" if it.get("dateType") == "tmc" else "scadenza") if exp else None
+    if it.get("opened") and int(it.get("afterOpen") or 0) > 0:
+        o = parse_day(it.get("openedAt"))
+        if o:
+            lim = o + timedelta(days=int(it.get("afterOpen")))
+            if best is None or lim < best:
+                best, why = lim, "aperto"
+    return best, why
+
+
+def compact(d):
+    it = d["data"]
+    dl, why = deadline(it)
+    out = {
+        "id": d["id"],
+        "version": d["version"],
+        "nome": it.get("name"),
+        "marca": it.get("brand") or None,
+        "formato": it.get("format") or None,
+        "quantita": it.get("qty"),
+        "porzione": it.get("portion"),
+        "aperto": bool(it.get("opened")),
+        "posizione": it.get("location"),
+        "categoria": it.get("category"),
+        "scadenza": it.get("expiry") or None,
+        "tipo_data": it.get("dateType") or None,
+        "stato": it.get("status") or "active",
+    }
+    if dl:
+        out["consumare_entro"] = ymd(dl)
+        out["giorni"] = (dl - today()).days
+        out["motivo_data"] = why
+    if it.get("notes"):
+        out["note"] = it.get("notes")
+    return out
+
+
+class Pantry:
+    def __init__(self, store):
+        self.s = store
+
+    def items(self, status="active"):
+        out = []
+        for d in self.s.list("items"):
+            st = d["data"].get("status") or "active"
+            if status in (None, "tutti") or st == status:
+                out.append(d)
+        return out
+
+    def open_list(self):
+        return [d for d in self.s.list("shopping") if not d["data"].get("done")]
+
+    def in_list(self, it_or_name):
+        if isinstance(it_or_name, dict):
+            n, iid = norm(li_name(it_or_name)), it_or_name.get("id")
+        else:
+            n, iid = norm(it_or_name), None
+        for d in self.open_list():
+            v = d["data"]
+            if (iid and v.get("itemId") == iid) or (n and norm(v.get("name")) == n):
+                return True
+        return False
+
+    def add_to_list(self, it_or_name, src="manuale", note=""):
+        if isinstance(it_or_name, dict) and is_home(it_or_name):
+            return None
+        name = (li_name(it_or_name) if isinstance(it_or_name, dict) else str(it_or_name)).strip()[:80]
+        if not name or self.in_list(it_or_name):
+            return None
+        lid = new_id("l")
+        o = {
+            "id": lid,
+            "name": name,
+            "note": (note or (str(it_or_name.get("format") or "") if isinstance(it_or_name, dict) else ""))[:40],
+            "itemId": it_or_name.get("id", "") if isinstance(it_or_name, dict) else "",
+            "done": False,
+            "src": src,
+            "addedTs": int(time.time() * 1000),
+            "doneTs": 0,
+        }
+        self.s.write([{"op": "set", "path": f"shopping/{lid}", "data": o}])
+        return o
+
+    def consume(self, item_id, f=1.0, discarded=False):
+        d = self.s.get("items", item_id)
+        if not d:
+            raise BadRequest(f"Prodotto {item_id} non trovato")
+        it = d["data"]
+        if (it.get("status") or "active") != "active":
+            raise BadRequest(f"{it.get('name')} non è attivo (stato: {it.get('status')})")
+        f = max(0.0, float(f))
+        t, now = ymd(today()), int(time.time() * 1000)
+        left = float(it.get("portion") if it.get("portion") is not None else 1) if it.get("opened") else 1.0
+        nl = round((left - f) * 4) / 4
+        done_status = "discarded" if discarded else "consumed"
+        qty = float(it.get("qty") or 1)
+        ops, fin = [], False
+        if qty > 1 and not it.get("opened"):
+            rest = dict(it, qty=qty - 1 if qty % 1 else int(qty - 1))
+            nid = new_id(str(it.get("id") or "x").split("-")[0][:8] + "-")
+            if nl <= 0:
+                one = dict(it, id=nid, qty=1, status=done_status, doneAt=t, doneTs=now)
+            else:
+                one = dict(it, id=nid, qty=1, opened=True, openedAt=t, portion=nl)
+            ops = [
+                {"op": "set", "path": f"items/{item_id}", "data": rest, "ifVersion": d["version"]},
+                {"op": "set", "path": f"items/{nid}", "data": one},
+            ]
+        elif nl <= 0:
+            fin = True
+            ops = [{"op": "set", "path": f"items/{item_id}",
+                    "data": dict(it, status=done_status, doneAt=t, doneTs=now), "ifVersion": d["version"]}]
+        else:
+            opened_at = it.get("openedAt") if it.get("opened") and parse_day(it.get("openedAt")) else t
+            ops = [{"op": "set", "path": f"items/{item_id}",
+                    "data": dict(it, opened=True, openedAt=opened_at, portion=nl), "ifVersion": d["version"]}]
+        res = self.s.write(ops)
+        added = None
+        if fin:
+            others = [x for x in self.items("active") if norm(x["data"].get("name")) == norm(it.get("name"))]
+            if not others:
+                added = self.add_to_list(it, "finito")
+        return {"scritture": res, "finito": fin, "aggiunto_alla_spesa": added["name"] if added else None}
+
+    # -- abitudini giornaliere (tè, detersivi…): prima girava nel browser --
+    @staticmethod
+    def sync_item(it, r, left):
+        pp = max(1.0, float(r.get("perPack") or 1))
+        if left <= 0:
+            return dict(it, status="consumed", doneAt=ymd(today()), doneTs=int(time.time() * 1000))
+        import math
+        packs = math.ceil(left / pp - 1e-9)
+        frac = (left - (packs - 1) * pp) / pp
+        opened = frac < 0.999
+        return dict(
+            it,
+            status="active",
+            qty=packs,
+            opened=opened,
+            openedAt=(it.get("openedAt") or ymd(today())) if opened else "",
+            portion=min(1, max(0.25, round(frac * 4) / 4)) if opened else 1,
+        )
+
+    def apply_routines(self):
+        day = today()
+        n = 0
+        for r in self.s.list("routines"):
+            v = r["data"]
+            try:
+                per = float(v.get("perDay") or 0)
+            except Exception:
+                continue
+            if v.get("paused") or per <= 0:
+                continue
+            last = parse_day(v.get("lastDate"))
+            if not last:
+                continue
+            dd = (day - last).days
+            if dd <= 0:
+                continue
+            left = max(0.0, round((float(v.get("unitsLeft") or 0) - per * dd) * 100) / 100)
+            ops = [{"op": "set", "path": f"routines/{r['id']}",
+                    "data": dict(v, unitsLeft=left, lastDate=ymd(day)), "ifVersion": r["version"]}]
+            it = self.s.get("items", v.get("itemId")) if v.get("itemId") and ID_RE.match(str(v.get("itemId"))) else None
+            if it and (it["data"].get("status") or "active") == "active":
+                ops.append({"op": "set", "path": f"items/{it['id']}",
+                            "data": self.sync_item(it["data"], v, left), "ifVersion": it["version"]})
+            try:
+                self.s.write(ops)
+                n += 1
+            except Conflict:
+                pass
+        if n:
+            log(f"Abitudini applicate: {n}")
+        return n
+
+    def summary(self):
+        act = [compact(d) for d in self.items("active")]
+        expired = [x for x in act if x.get("giorni") is not None and x["giorni"] < 0 and x.get("motivo_data") != "tmc"]
+        tmc_past = [x for x in act if x.get("giorni") is not None and x["giorni"] < 0 and x.get("motivo_data") == "tmc"]
+        soon = [x for x in act if x.get("giorni") is not None and 0 <= x["giorni"] <= 3]
+        opened = [x for x in act if x["aperto"]]
+        lst = [d["data"].get("name") for d in self.open_list()]
+        key = lambda x: x.get("giorni", 999)
+        return {
+            "oggi": ymd(today()),
+            "prodotti_attivi": len(act),
+            "scaduti": sorted(expired, key=key),
+            "oltre_tmc_da_verificare": sorted(tmc_past, key=key),
+            "entro_3_giorni": sorted(soon, key=key),
+            "aperti": sorted(opened, key=key),
+            "lista_spesa": lst,
+        }
+
+
+# --------------------------------------------------------------------------
+# Claude via API (per foto, scontrini e ricette dall'app)
+# --------------------------------------------------------------------------
+class AIError(Exception):
+    pass
+
+
+def ask_claude(opt, prompt, images=None, tier="default", max_tokens=4096):
+    key = (opt.get("anthropic_api_key") or "").strip()
+    if not key:
+        raise AIError("Chiave API di Claude non impostata: aggiungila nella configurazione di Cambusa in Home Assistant.")
+    model = opt["model_fast"] if tier == "fast" else opt["model"]
+    content = []
+    for img in images or []:
+        m = re.match(r"^data:(image/[a-z0-9.+-]+);base64,(.+)$", str(img), re.S)
+        if not m:
+            continue
+        content.append({"type": "image", "source": {"type": "base64", "media_type": m.group(1), "data": m.group(2)}})
+    content.append({"type": "text", "text": str(prompt)})
+    body = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": "Rispondi esclusivamente con JSON valido, senza testo prima o dopo e senza blocchi di codice.",
+        "messages": [{"role": "user", "content": content}],
+    }
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=json.dumps(body).encode(),
+        headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            out = json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = json.load(e).get("error", {}).get("message", "")
+        except Exception:
+            pass
+        raise AIError(f"Claude ha risposto con errore {e.code}: {detail}".strip(": "))
+    except Exception as e:
+        raise AIError(f"Non riesco a raggiungere Claude: {e}")
+    return "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
+
+
+def parse_json_text(t):
+    t = str(t or "").strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    try:
+        return json.loads(t)
+    except Exception:
+        pass
+    for o, c in (("{", "}"), ("[", "]")):
+        i, j = t.find(o), t.rfind(c)
+        if i != -1 and j > i:
+            try:
+                return json.loads(t[i: j + 1])
+            except Exception:
+                continue
+    raise AIError("La risposta di Claude non era JSON valido")
+
+
+# --------------------------------------------------------------------------
+# Connettore MCP
+# --------------------------------------------------------------------------
+MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
+MCP_INSTRUCTIONS = (
+    "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, salato, garage) con scadenze, "
+    "lista della spesa, abitudini giornaliere, scontrini e ricette. Per le domande veloci usa cambusa_riepilogo "
+    "e cambusa_cerca; per consumare o buttare usa cambusa_consuma; per la lista usa cambusa_lista_spesa; "
+    "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
+    "Il cibo fatto in casa non va mai messo nella lista della spesa. Rispondi in italiano."
+)
+
+
+def tool(name, desc, props=None, required=None):
+    return {
+        "name": name,
+        "description": desc,
+        "inputSchema": {"type": "object", "properties": props or {}, "required": required or [],
+                        "additionalProperties": False},
+    }
+
+
+TOOLS = [
+    tool("cambusa_riepilogo",
+         "Situazione della dispensa: scaduti, in scadenza entro 3 giorni, prodotti aperti, lista della spesa."),
+    tool("cambusa_cerca",
+         "Cerca prodotti per testo (nome, marca, formato, note) e filtri. Restituisce id, versione, quantità, "
+         "porzione rimasta, posizione e scadenza.",
+         {
+             "testo": {"type": "string", "description": "Parole da cercare, es. 'latte' o 'polpa mutti'"},
+             "posizione": {"type": "string", "enum": ["frigo", "freezer", "dolce", "salato", "garage"]},
+             "categoria": {"type": "string"},
+             "stato": {"type": "string", "enum": ["active", "consumed", "discarded", "tutti"],
+                       "description": "Predefinito: active"},
+             "limite": {"type": "integer", "minimum": 1, "maximum": 500},
+         }),
+    tool("cambusa_consuma",
+         "Segna un prodotto come consumato o buttato, del tutto o in parte. 'quantita' è la frazione di UNA "
+         "confezione (1 = intera, 0.5 = metà, 0.25 = un quarto). Se il prodotto ha più confezioni chiuse, ne apre "
+         "una sola. Quando un prodotto finisce lo aggiunge alla lista della spesa (tranne il fatto in casa).",
+         {
+             "id": {"type": "string"},
+             "quantita": {"type": "number", "minimum": 0.25, "maximum": 1, "description": "Predefinito 1"},
+             "buttato": {"type": "boolean", "description": "true se è stato buttato invece che consumato"},
+         }, ["id"]),
+    tool("cambusa_lista_spesa",
+         "Legge o modifica la lista della spesa.",
+         {
+             "azione": {"type": "string", "enum": ["leggi", "aggiungi", "spunta", "togli"]},
+             "nome": {"type": "string", "description": "Per aggiungi, oppure per trovare la voce da spuntare/togliere"},
+             "nota": {"type": "string"},
+             "id": {"type": "string", "description": "Id della voce (alternativo a nome)"},
+         }, ["azione"]),
+    tool("cambusa_leggi",
+         "Legge un documento completo con la sua versione. percorso = collezione/id, es. items/d1213-08, "
+         "routines/rt-lipton-yellow, config/fields.",
+         {"percorso": {"type": "string"}}, ["percorso"]),
+    tool("cambusa_elenca",
+         "Elenca i documenti di una collezione (items, routines, shopping, recipes, receipts, config) con filtri "
+         "opzionali sui campi di primo livello.",
+         {
+             "collezione": {"type": "string", "enum": sorted(COLLECTIONS)},
+             "filtri": {"type": "array", "items": {"type": "object", "properties": {
+                 "campo": {"type": "string"}, "op": {"type": "string", "enum": sorted(OPS)}, "valore": {}},
+                 "required": ["campo", "op", "valore"]}},
+             "limite": {"type": "integer", "minimum": 1, "maximum": 1000},
+         }, ["collezione"]),
+    tool("cambusa_scrivi",
+         "Scrive in modo atomico (tutte o nessuna). op: set (sostituisce), merge (unisce i campi, crea se manca), "
+         "update (unisce, il documento deve esistere), delete. Passa ifVersion per i documenti esistenti, "
+         "letta con cambusa_leggi/cambusa_elenca/cambusa_cerca. Per togliere un campo in merge: {\"campo\": {\"__delete__\": true}}.",
+         {"operazioni": {"type": "array", "minItems": 1, "maxItems": 200, "items": {"type": "object", "properties": {
+             "op": {"type": "string", "enum": ["set", "merge", "update", "delete"]},
+             "percorso": {"type": "string"},
+             "dati": {"type": "object"},
+             "ifVersion": {"type": "integer"}}, "required": ["op", "percorso"]}}},
+         ["operazioni"]),
+]
+
+
+def match_filter(v, op, val):
+    try:
+        if op == "==":
+            return v == val
+        if op == "!=":
+            return v != val
+        if op == "in":
+            return v in (val or [])
+        if op == "not-in":
+            return v not in (val or [])
+        if op == "array-contains":
+            return isinstance(v, list) and val in v
+        if v is None:
+            return False
+        return {"<": v < val, "<=": v <= val, ">": v > val, ">=": v >= val}[op]
+    except Exception:
+        return False
+
+
+class MCP:
+    def __init__(self, store, pantry):
+        self.s, self.p = store, pantry
+
+    def call(self, name, a):
+        a = a or {}
+        if name == "cambusa_riepilogo":
+            return self.p.summary()
+        if name == "cambusa_cerca":
+            words = norm(a.get("testo")).split()
+            out = []
+            for d in self.p.items(a.get("stato") or "active"):
+                v = d["data"]
+                if a.get("posizione") and v.get("location") != a["posizione"]:
+                    continue
+                if a.get("categoria") and norm(v.get("category")) != norm(a["categoria"]):
+                    continue
+                hay = " " + norm(" ".join(str(v.get(k) or "") for k in ("name", "brand", "format", "notes", "category"))) + " "
+                if words and not all((" " + w) in hay for w in words):
+                    continue
+                out.append(compact(d))
+            out.sort(key=lambda x: (x.get("giorni") is None, x.get("giorni") or 0))
+            return {"trovati": len(out), "prodotti": out[: int(a.get("limite") or 100)]}
+        if name == "cambusa_consuma":
+            return self.p.consume(a["id"], a.get("quantita", 1), bool(a.get("buttato")))
+        if name == "cambusa_lista_spesa":
+            act = a.get("azione")
+            if act == "leggi":
+                return {"lista": [dict(id=d["id"], **{k: d["data"].get(k) for k in ("name", "note", "src")})
+                                  for d in self.p.open_list()]}
+            if act == "aggiungi":
+                if not a.get("nome"):
+                    raise BadRequest("Serve il nome")
+                o = self.p.add_to_list(a["nome"], "assistente", a.get("nota") or "")
+                return {"aggiunto": bool(o), "voce": o, "nota": None if o else "Già presente in lista"}
+            target = None
+            for d in self.p.open_list():
+                if (a.get("id") and d["id"] == a["id"]) or (a.get("nome") and norm(a["nome"]) in norm(d["data"].get("name"))):
+                    target = d
+                    break
+            if not target:
+                raise BadRequest("Voce non trovata nella lista")
+            if act == "spunta":
+                self.s.write([{"op": "set", "path": f"shopping/{target['id']}", "ifVersion": target["version"],
+                               "data": dict(target["data"], done=True, doneTs=int(time.time() * 1000))}])
+                return {"spuntato": target["data"].get("name")}
+            if act == "togli":
+                self.s.write([{"op": "delete", "path": f"shopping/{target['id']}"}])
+                return {"tolto": target["data"].get("name")}
+            raise BadRequest("Azione sconosciuta")
+        if name == "cambusa_leggi":
+            col, did = self.s.split(a.get("percorso"))
+            d = self.s.get(col, did)
+            return d or {"esiste": False}
+        if name == "cambusa_elenca":
+            docs = self.s.list(a.get("collezione"))
+            for f in a.get("filtri") or []:
+                if f.get("op") not in OPS:
+                    raise BadRequest(f"Operatore non valido: {f.get('op')}")
+                docs = [d for d in docs if match_filter(d["data"].get(f.get("campo")), f["op"], f.get("valore"))]
+            return {"totale": len(docs), "documenti": docs[: int(a.get("limite") or 200)]}
+        if name == "cambusa_scrivi":
+            ops = []
+            for o in a.get("operazioni") or []:
+                x = {"op": o.get("op"), "path": o.get("percorso")}
+                if "dati" in o:
+                    x["data"] = o["dati"]
+                if o.get("ifVersion") is not None:
+                    x["ifVersion"] = o["ifVersion"]
+                ops.append(x)
+            return {"risultati": self.s.write(ops)}
+        raise BadRequest(f"Strumento sconosciuto: {name}")
+
+    def handle(self, msg):
+        if not isinstance(msg, dict):
+            return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Richiesta non valida"}}
+        mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+        if mid is None:
+            return None  # notifica
+        try:
+            if method == "initialize":
+                want = params.get("protocolVersion")
+                return self.ok(mid, {
+                    "protocolVersion": want if want in MCP_PROTOCOLS else MCP_PROTOCOLS[1],
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": "cambusa", "title": "Cambusa", "version": VERSION},
+                    "instructions": MCP_INSTRUCTIONS,
+                })
+            if method == "ping":
+                return self.ok(mid, {})
+            if method == "tools/list":
+                return self.ok(mid, {"tools": TOOLS})
+            if method == "tools/call":
+                try:
+                    res = self.call(params.get("name"), params.get("arguments"))
+                    txt = json.dumps(res, ensure_ascii=False, default=str)
+                    return self.ok(mid, {"content": [{"type": "text", "text": txt}], "isError": False})
+                except (BadRequest, Conflict, KeyError, ValueError, TypeError) as e:
+                    return self.ok(mid, {"content": [{"type": "text", "text": f"Errore: {e}"}], "isError": True})
+            if method in ("resources/list", "prompts/list"):
+                return self.ok(mid, {method.split("/")[0]: []})
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"Metodo non supportato: {method}"}}
+        except Exception as e:
+            log("Errore MCP:", repr(e))
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32603, "message": str(e)}}
+
+    @staticmethod
+    def ok(mid, result):
+        return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+
+# --------------------------------------------------------------------------
+# HTTP
+# --------------------------------------------------------------------------
+MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css",
+        ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon"}
+
+
+class Base(BaseHTTPRequestHandler):
+    server_version = "Cambusa/" + VERSION
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        if DEV:
+            log(self.address_string(), fmt % args)
+
+    def send_json(self, code, obj, extra=None):
+        raw = json.dumps(obj, ensure_ascii=False, default=str).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def empty(self, code):
+        self.send_response(code)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def body_json(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            raise BadRequest("Richiesta troppo grande")
+        raw = self.rfile.read(n) if n else b""
+        if not raw:
+            return {}
+        try:
+            return json.loads(raw)
+        except Exception:
+            raise BadRequest("JSON non valido")
+
+
+class UIHandler(Base):
+    def allowed(self):
+        if DEV or self.client_address[0] in INGRESS_IPS:
+            return True
+        self.send_json(403, {"error": "Accesso consentito solo tramite Home Assistant"})
+        return False
+
+    def do_GET(self):
+        if self.allowed():
+            self.route("GET")
+
+    def do_PUT(self):
+        if self.allowed():
+            self.route("PUT")
+
+    def do_PATCH(self):
+        if self.allowed():
+            self.route("PATCH")
+
+    def do_POST(self):
+        if self.allowed():
+            self.route("POST")
+
+    def do_DELETE(self):
+        if self.allowed():
+            self.route("DELETE")
+
+    def static(self, rel):
+        rel = rel or "index.html"
+        p = os.path.realpath(os.path.join(WWW_DIR, rel))
+        if not p.startswith(os.path.realpath(WWW_DIR) + os.sep) or not os.path.isfile(p):
+            return self.send_json(404, {"error": "Non trovato"})
+        with open(p, "rb") as f:
+            raw = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(os.path.splitext(p)[1], "application/octet-stream"))
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def route(self, method):
+        app = self.server.app
+        path = urlparse(self.path).path
+        try:
+            if not path.startswith("/api/"):
+                if method != "GET":
+                    return self.send_json(405, {"error": "Metodo non consentito"})
+                return self.static(path.lstrip("/"))
+            parts = [unquote(p) for p in path[5:].split("/") if p]
+            if method == "GET" and parts == ["rev"]:
+                return self.send_json(200, {"rev": app.store.rev()})
+            if method == "GET" and parts == ["status"]:
+                return self.send_json(200, {
+                    "version": VERSION, "docs": app.store.count(),
+                    "ai": bool((app.opt.get("anthropic_api_key") or "").strip()), "model": app.opt["model"],
+                })
+            if method == "GET" and len(parts) == 2 and parts[0] == "col":
+                return self.send_json(200, app.store.list(parts[1]))
+            if len(parts) == 3 and parts[0] == "doc":
+                col, did = app.store.split(parts[1] + "/" + parts[2])
+                if method == "GET":
+                    d = app.store.get(col, did)
+                    return self.send_json(200, d if d else {"exists": False})
+                if method in ("PUT", "PATCH"):
+                    b = self.body_json()
+                    op = {"op": "set" if method == "PUT" else "merge", "path": f"{col}/{did}", "data": b.get("data")}
+                    if b.get("ifVersion") is not None:
+                        op["ifVersion"] = b["ifVersion"]
+                    return self.send_json(200, app.store.write([op])[0])
+                if method == "DELETE":
+                    return self.send_json(200, app.store.write([{"op": "delete", "path": f"{col}/{did}"}])[0])
+            if method == "POST" and parts == ["write"]:
+                return self.send_json(200, {"results": app.store.write(self.body_json().get("ops"))})
+            if method == "POST" and parts == ["sample"]:
+                b = self.body_json()
+                text = ask_claude(app.opt, b.get("prompt") or "", b.get("images") or [], b.get("tier") or "default")
+                return self.send_json(200, {"json": parse_json_text(text)})
+            if method == "GET" and parts == ["export"]:
+                fn = f"cambusa-backup-{ymd(today())}.json"
+                return self.send_json(200, {"app": "cambusa", "version": VERSION, "exported": datetime.now().isoformat(),
+                                            "collections": app.store.export()},
+                                      {"Content-Disposition": f'attachment; filename="{fn}"'})
+            if method == "POST" and parts == ["import"]:
+                return self.send_json(200, app.import_data(self.body_json()))
+            return self.send_json(404, {"error": "Percorso API sconosciuto"})
+        except Conflict as e:
+            return self.send_json(409, {"error": str(e)})
+        except BadRequest as e:
+            return self.send_json(400, {"error": str(e)})
+        except AIError as e:
+            return self.send_json(502, {"error": str(e)})
+        except Exception as e:
+            log("Errore API:", repr(e))
+            return self.send_json(500, {"error": "Errore interno"})
+
+
+class MCPHandler(Base):
+    def authorized(self):
+        tok = self.server.app.opt["mcp_token"]
+        path = urlparse(self.path).path.rstrip("/")
+        given = ""
+        if path.startswith("/mcp/"):
+            given = path[5:]
+        elif path == "/mcp":
+            h = self.headers.get("Authorization") or ""
+            if h.lower().startswith("bearer "):
+                given = h[7:].strip()
+        else:
+            self.send_json(404, {"error": "Non trovato"})
+            return False
+        if given and hmac.compare_digest(given.encode(), tok.encode()):
+            return True
+        time.sleep(0.5)
+        self.send_json(401, {"error": "Token non valido"})
+        return False
+
+    def do_GET(self):
+        if urlparse(self.path).path == "/health":
+            return self.send_json(200, {"ok": True, "version": VERSION})
+        if self.authorized():
+            self.send_json(405, {"error": "Usa POST"}, {"Allow": "POST"})
+
+    def do_DELETE(self):
+        if self.authorized():
+            self.empty(405)
+
+    def do_POST(self):
+        if not self.authorized():
+            return
+        try:
+            msg = self.body_json()
+        except BadRequest as e:
+            return self.send_json(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(e)}})
+        mcp = self.server.app.mcp
+        if isinstance(msg, list):
+            out = [r for r in (mcp.handle(m) for m in msg) if r is not None]
+            return self.send_json(200, out) if out else self.empty(202)
+        res = mcp.handle(msg)
+        if res is None:
+            return self.empty(202)
+        extra = {}
+        if isinstance(msg, dict) and msg.get("method") == "initialize":
+            extra["Mcp-Session-Id"] = secrets.token_hex(16)
+        self.send_json(200, res, extra)
+
+
+class App:
+    def __init__(self):
+        os.makedirs(DATA_DIR, exist_ok=True)
+        self.opt = load_options()
+        self.store = Store(os.path.join(DATA_DIR, "cambusa.db"))
+        self.pantry = Pantry(self.store)
+        self.mcp = MCP(self.store, self.pantry)
+
+    def import_data(self, b):
+        cols = b.get("collections") if isinstance(b, dict) else None
+        if not isinstance(cols, dict):
+            raise BadRequest("File di backup non riconosciuto")
+        replace = bool(b.get("replace"))
+        if self.store.count() and not replace:
+            raise BadRequest("Il database non è vuoto: importazione annullata per non sovrascrivere i dati")
+        ops = []
+        if replace:
+            for c in COLLECTIONS:
+                for d in self.store.list(c):
+                    ops.append({"op": "delete", "path": f"{c}/{d['id']}"})
+        n = 0
+        for c, docs in cols.items():
+            if c not in COLLECTIONS or not isinstance(docs, list):
+                continue
+            for d in docs:
+                if isinstance(d, dict) and "data" in d and "id" in d:
+                    ops.append({"op": "set", "path": f"{c}/{d['id']}", "data": d["data"]})
+                    n += 1
+        for i in range(0, len(ops), 200):
+            self.store.write(ops[i: i + 200])
+        log(f"Importati {n} documenti")
+        return {"importati": n}
+
+    def routine_loop(self):
+        while True:
+            try:
+                self.pantry.apply_routines()
+            except Exception as e:
+                log("Errore abitudini:", repr(e))
+            time.sleep(600)
+
+    def serve(self, handler, port):
+        srv = ThreadingHTTPServer(("0.0.0.0", port), handler)
+        srv.daemon_threads = True
+        srv.app = self
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv
+
+    def run(self):
+        self.serve(UIHandler, UI_PORT)
+        self.serve(MCPHandler, MCP_PORT)
+        threading.Thread(target=self.routine_loop, daemon=True).start()
+        log(f"Cambusa {VERSION} avviata. Documenti: {self.store.count()}. "
+            f"Claude per foto e ricette: {'attivo' if self.opt.get('anthropic_api_key') else 'non configurato'}.")
+        log(f"Connettore MCP: http://<indirizzo-di-home-assistant>:{MCP_PORT}/mcp/{self.opt['mcp_token']}")
+        while True:
+            time.sleep(3600)
+
+
+if __name__ == "__main__":
+    try:
+        App().run()
+    except KeyboardInterrupt:
+        sys.exit(0)

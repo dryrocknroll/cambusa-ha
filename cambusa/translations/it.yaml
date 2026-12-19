@@ -1,0 +1,15 @@
+configuration:
+  anthropic_api_key:
+    name: Chiave API di Claude
+    description: Serve per leggere foto e scontrini e per le ricette dall'app. La crei su console.anthropic.com.
+  model:
+    name: Modello di Claude
+    description: Modello usato per foto, scontrini e ricette.
+  model_fast:
+    name: Modello veloce
+    description: Modello per le richieste leggere.
+  mcp_token:
+    name: Token del connettore MCP
+    description: Lascia vuoto per generarne uno automatico (lo trovi nel registro all'avvio).
+network:
+  8765/tcp: Connettore MCP per Claude e Assist
