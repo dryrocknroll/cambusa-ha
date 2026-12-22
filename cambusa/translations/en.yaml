@@ -11,5 +11,9 @@ configuration:
   mcp_token:
     name: MCP connector token
     description: Leave empty to generate one automatically (shown in the log at startup).
+  spesa_key:
+    name: Shopping app key
+    description: Leave empty to generate one automatically (shown in the log at startup, "App Spesa" line).
 network:
   8765/tcp: MCP connector for Claude and Assist
+  8766/tcp: Shopping list app for phones

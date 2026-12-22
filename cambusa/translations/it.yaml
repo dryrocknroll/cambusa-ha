@@ -11,5 +11,9 @@ configuration:
   mcp_token:
     name: Token del connettore MCP
     description: Lascia vuoto per generarne uno automatico (lo trovi nel registro all'avvio).
+  spesa_key:
+    name: Chiave dell'app Spesa
+    description: Lascia vuoto per generarne una automatica (la trovi nel registro all'avvio, nella riga "App Spesa").
 network:
   8765/tcp: Connettore MCP per Claude e Assist
+  8766/tcp: App Spesa per i telefoni

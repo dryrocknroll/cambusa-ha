@@ -29,3 +29,26 @@ non condividerlo.
 ## Abitudini giornaliere
 
 Le abitudini (tè, camomilla, detersivi…) vengono scalate dal server ogni giorno, anche se nessuno apre l'app.
+
+## App Spesa (telefoni)
+
+Sulla porta `8766` Cambusa pubblica la lista della spesa in versione telefono:
+prodotti divisi per reparto, spunta con un tocco, scorri a sinistra per eliminare, ⋯ per modificare.
+Funziona anche senza rete: le modifiche partono appena il telefono torna online.
+
+Per collegare un telefono apri l'indirizzo che trovi nel **Registro** alla riga "App Spesa":
+
+```
+http://<IP di Home Assistant>:8766/?k=<chiave>
+```
+
+La chiave resta salvata sul telefono. Poi installa l'app sulla schermata Home:
+
+- **Android (Chrome)**: menu ⋮ → *Aggiungi a schermata Home* / *Installa app*.
+- **iPhone (Safari)**: pulsante Condividi → *Aggiungi alla schermata Home*. Al primo avvio
+  dall'icona l'app può chiedere di nuovo la chiave: incollala una volta sola.
+
+L'installazione come app e il funzionamento offline richiedono HTTPS, quindi un accesso da fuori
+casa tramite tunnel (per esempio Cloudflare Tunnel con Cloudflare Access davanti). Non aprire la
+porta `8766` direttamente su internet. Chi conosce la chiave può modificare la lista: non condividerla
+se non con chi fa la spesa con te.

@@ -25,11 +25,13 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
 MCP_PORT = int(os.environ.get("CAMBUSA_MCP_PORT", "8765"))
+SPESA_PORT = int(os.environ.get("CAMBUSA_SPESA_PORT", "8766"))
+SPESA_DIR = os.path.join(WWW_DIR, "spesa")
 # In produzione l'interfaccia risponde solo al proxy ingress di Home Assistant.
 INGRESS_IPS = {"172.30.32.2"}
 DEV = os.environ.get("CAMBUSA_DEV") == "1"
@@ -48,6 +50,24 @@ def log(*a):
 # --------------------------------------------------------------------------
 # Opzioni dell'add-on
 # --------------------------------------------------------------------------
+def _secret(given, fname):
+    """Restituisce il segreto indicato nelle opzioni o ne genera uno persistente in /data."""
+    tok = (given or "").strip()
+    if len(tok) >= 16:
+        return tok
+    p = os.path.join(DATA_DIR, fname)
+    try:
+        with open(p, encoding="utf-8") as f:
+            tok = f.read().strip()
+    except FileNotFoundError:
+        tok = ""
+    if len(tok) < 16:
+        tok = secrets.token_urlsafe(18)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(tok)
+    return tok
+
+
 def load_options():
     opt = {}
     try:
@@ -57,7 +77,7 @@ def load_options():
         pass
     except Exception as e:  # pragma: no cover
         log("Opzioni illeggibili:", e)
-    for k in ("anthropic_api_key", "model", "model_fast", "mcp_token"):
+    for k in ("anthropic_api_key", "model", "model_fast", "mcp_token", "spesa_key"):
         env = os.environ.get("CAMBUSA_" + k.upper())
         if env:
             opt[k] = env
@@ -74,6 +94,7 @@ def load_options():
             with open(p, "w", encoding="utf-8") as f:
                 f.write(tok)
     opt["mcp_token"] = tok
+    opt["spesa_key"] = _secret(opt.get("spesa_key"), "spesa_key.txt")
     opt["model"] = (opt.get("model") or "claude-sonnet-5-5").strip()
     opt["model_fast"] = (opt.get("model_fast") or "claude-haiku-5-5").strip()
     return opt
@@ -732,8 +753,181 @@ class MCP:
 # --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# App "Spesa": lista della spesa da telefono (stile Keep)
+# --------------------------------------------------------------------------
+REPARTI = [
+    ("frutta", "Frutta e verdura"), ("latticini", "Latticini e uova"), ("carne", "Carne, pesce e salumi"),
+    ("pane", "Pane, pasta e riso"), ("dispensa", "Dispensa"), ("surgelati", "Surgelati"),
+    ("bevande", "Bevande, tè e caffè"), ("dolci", "Dolci e colazione"), ("casa", "Casa e igiene"),
+    ("altro", "Altro"),
+]
+REPARTO_DA_CATEGORIA = {
+    "frutta": "frutta", "verdura": "frutta", "latticini": "latticini", "uova": "latticini",
+    "carne": "carne", "pesce": "carne", "salumi": "carne", "pane": "pane", "pasta e riso": "pane",
+    "conserve": "dispensa", "condimenti": "dispensa", "surgelati": "surgelati", "bevande": "bevande",
+    "dolci": "dolci", "detersivi e casa": "casa", "altro": "altro",
+}
+REPARTO_PAROLE = [
+    ("casa", r"detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|"
+             r"sacchett|pannolin|salviet|spugn|candegg|anticalc|sgrassat|deodorant|bagnoschiuma|lavastovigl|pril|"
+             r"pellicol|alluminio|tovagliol|piatti di carta|bicchieri"),
+    ("surgelati", r"surgelat|gelat|bastoncin|sofficin|findus|ghiacciol|barattolin"),
+    ("bevande", r"\bacqua\b|vino|birra|succo|coca|aranciat|tonica|\bte\b|\bthe\b|tisan|camomill|infus|caffe|"
+                r"latte di|spremut|prosecco|spumant"),
+    ("latticini", r"latte|yogurt|kefir|mozzarell|formagg|burro|ricott|panna|parmigian|grana|pecorin|stracchin|"
+                  r"mascarpon|scamorz|provol|gorgonzol|uova|\buovo\b"),
+    ("carne", r"pollo|tacchin|manzo|maiale|vitell|hamburger|salsicc|prosciutt|speck|salam|mortadell|bresaol|"
+              r"guancial|pancett|wurstel|pesce|salmone|tonno fresco|merluzz|gamber|cotolett|macinat|fesa|petto"),
+    ("frutta", r"mel[ae]\b|pere\b|banan|aranc|limon|mandarin|clementin|kiwi|uva\b|frag|lampon|mirtill|insalat|"
+               r"lattug|pomodor|zucchin|carot|patat|cipoll|aglio|basilic|prezzemol|salvia|rosmarin|funghi|"
+               r"champignon|spinaci|broccol|cavol|finocch|peperon|melanzan|sedan|porr|zucca|rucola|verdur|frutta"),
+    ("pane", r"pane|pasta|spaghett|penne|fusill|rigaton|maccheron|farfall|midollin|pastin|gnocch|tortell|"
+             r"ravioli|lasagn|riso|piadin|crackers|grissin|fette biscottate|sfogli|spatzle|trofie|paccher"),
+    ("dolci", r"biscott|cioccolat|nutella|merendin|torta|panetton|pandoro|marmellat|miele|brioche|cereali|"
+              r"zucchero|caramell|dolc"),
+    ("dispensa", r"olio|aceto|sale\b|farina|lievit|passata|polpa|pelati|legum|fagiol|ceci|lentic|tonno|"
+                 r"sughi|sugo|pesto|maionese|ketchup|senape|spezie|pepe|dado|brodo|olive|capperi|conserv"),
+]
+REPARTO_NOME = dict(REPARTI)
+REPARTO_ORDINE = {k: i for i, (k, _) in enumerate(REPARTI)}
+
+
+def guess_reparto(name, category=None):
+    if category and category in REPARTO_DA_CATEGORIA:
+        return REPARTO_DA_CATEGORIA[category]
+    n = norm(name)
+    for rep, rx in REPARTO_PAROLE:
+        if re.search(rx, n):
+            return rep
+    return "altro"
+
+
+class Spesa:
+    """Operazioni della lista della spesa usate dall'app Spesa."""
+
+    KEEP_DONE_MS = 36 * 3600 * 1000  # gli spuntati restano visibili 36 ore
+
+    def __init__(self, store, pantry):
+        self.s, self.p = store, pantry
+
+    def _cats(self):
+        return {d["id"]: d["data"].get("category") for d in self.s.list("items")}
+
+    def _view(self, d, cats):
+        v = d["data"]
+        rep = v.get("reparto") if v.get("reparto") in REPARTO_NOME else guess_reparto(
+            v.get("name"), cats.get(v.get("itemId") or ""))
+        return {"id": d["id"], "version": d["version"], "name": v.get("name") or "", "note": v.get("note") or "",
+                "done": bool(v.get("done")), "doneTs": int(v.get("doneTs") or 0), "addedTs": int(v.get("addedTs") or 0),
+                "reparto": rep}
+
+    def list(self):
+        now = int(time.time() * 1000)
+        cats = self._cats()
+        out = []
+        for d in self.s.list("shopping"):
+            v = d["data"]
+            if v.get("done") and now - int(v.get("doneTs") or 0) > self.KEEP_DONE_MS:
+                continue
+            out.append(self._view(d, cats))
+        out.sort(key=lambda x: (x["done"], REPARTO_ORDINE.get(x["reparto"], 99), norm(x["name"])))
+        return {"rev": self.s.rev(), "items": out, "reparti": [{"id": k, "nome": n} for k, n in REPARTI]}
+
+    def add(self, b):
+        name = re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:80]
+        if not name:
+            raise BadRequest("Scrivi cosa comprare")
+        cid = str(b.get("id") or "")
+        if cid and not ID_RE.match(cid):
+            raise BadRequest("Id non valido")
+        if cid and self.s.get("shopping", cid):
+            return {"ok": True, "id": cid, "dup": True}
+        for d in self.p.open_list():
+            if norm(d["data"].get("name")) == norm(name):
+                return {"ok": True, "id": d["id"], "dup": True}
+        lid = cid or new_id("l")
+        o = {"id": lid, "name": name, "note": str(b.get("note") or "").strip()[:40], "itemId": "", "done": False,
+             "doneTs": 0, "src": "spesa", "addedTs": int(b.get("ts") or time.time() * 1000)}
+        if b.get("reparto") in REPARTO_NOME:
+            o["reparto"] = b["reparto"]
+        self.s.write([{"op": "set", "path": f"shopping/{lid}", "data": o}])
+        return {"ok": True, "id": lid, "dup": False}
+
+    def _need(self, b):
+        lid = str(b.get("id") or "")
+        if not ID_RE.match(lid):
+            raise BadRequest("Id non valido")
+        return lid, self.s.get("shopping", lid)
+
+    def toggle(self, b):
+        lid, d = self._need(b)
+        if not d:
+            return {"ok": True, "gone": True}
+        done = bool(b.get("done"))
+        self.s.write([{"op": "merge", "path": f"shopping/{lid}",
+                       "data": {"done": done, "doneTs": int(b.get("ts") or time.time() * 1000) if done else 0}}])
+        return {"ok": True}
+
+    def edit(self, b):
+        lid, d = self._need(b)
+        if not d:
+            return {"ok": True, "gone": True}
+        patch = {}
+        if "name" in b:
+            n = re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:80]
+            if not n:
+                raise BadRequest("Il nome non può essere vuoto")
+            patch["name"] = n
+        if "note" in b:
+            patch["note"] = str(b.get("note") or "").strip()[:40]
+        if b.get("reparto") in REPARTO_NOME:
+            patch["reparto"] = b["reparto"]
+        if patch:
+            self.s.write([{"op": "merge", "path": f"shopping/{lid}", "data": patch}])
+        return {"ok": True}
+
+    def delete(self, b):
+        lid, d = self._need(b)
+        if d:
+            self.s.write([{"op": "delete", "path": f"shopping/{lid}"}])
+        return {"ok": True}
+
+    def clear(self, b=None):
+        ops = [{"op": "delete", "path": f"shopping/{d['id']}"} for d in self.s.list("shopping") if d["data"].get("done")]
+        if ops:
+            self.s.write(ops)
+        return {"ok": True, "tolti": len(ops)}
+
+    def route(self, method, parts, body):
+        """parts: percorso dopo /api/. Restituisce (codice, oggetto)."""
+        if method == "GET" and parts == ["rev"]:
+            return 200, {"rev": self.s.rev()}
+        if method == "GET" and parts == ["list"]:
+            return 200, self.list()
+        if method == "POST" and len(parts) == 1 and parts[0] in ("add", "toggle", "edit", "delete", "clear"):
+            return 200, getattr(self, parts[0])(body() or {})
+        if method == "POST" and parts == ["batch"]:
+            ops = (body() or {}).get("ops") or []
+            if not isinstance(ops, list) or len(ops) > 200:
+                raise BadRequest("Operazioni non valide")
+            res = []
+            for o in ops:
+                k = o.get("op") if isinstance(o, dict) else None
+                if k not in ("add", "toggle", "edit", "delete", "clear"):
+                    res.append({"ok": False, "error": "operazione sconosciuta"})
+                    continue
+                try:
+                    res.append(getattr(self, k)(o))
+                except BadRequest as e:
+                    res.append({"ok": False, "error": str(e)})
+            return 200, {"results": res, "list": self.list()}
+        return 404, {"error": "Percorso sconosciuto"}
+
+
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css",
-        ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon"}
+        ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon",
+        ".webmanifest": "application/manifest+json"}
 
 
 class Base(BaseHTTPRequestHandler):
@@ -759,6 +953,41 @@ class Base(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def static_from(self, root, rel):
+        rel = rel or "index.html"
+        base = os.path.realpath(root)
+        p = os.path.realpath(os.path.join(base, rel))
+        if not p.startswith(base + os.sep) or not os.path.isfile(p):
+            return self.send_json(404, {"error": "Non trovato"})
+        with open(p, "rb") as f:
+            raw = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(os.path.splitext(p)[1], "application/octet-stream"))
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if p.endswith("sw.js"):
+            self.send_header("Service-Worker-Allowed", "./")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def redirect(self, loc):
+        self.send_response(301)
+        self.send_header("Location", loc)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def spesa_api(self, method, parts):
+        try:
+            code, obj = self.server.app.spesa.route(method, parts, self.body_json)
+            return self.send_json(code, obj)
+        except BadRequest as e:
+            return self.send_json(400, {"error": str(e)})
+        except Exception as e:
+            log("Errore Spesa:", repr(e))
+            return self.send_json(500, {"error": "Errore interno"})
 
     def body_json(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -801,22 +1030,20 @@ class UIHandler(Base):
             self.route("DELETE")
 
     def static(self, rel):
-        rel = rel or "index.html"
-        p = os.path.realpath(os.path.join(WWW_DIR, rel))
-        if not p.startswith(os.path.realpath(WWW_DIR) + os.sep) or not os.path.isfile(p):
-            return self.send_json(404, {"error": "Non trovato"})
-        with open(p, "rb") as f:
-            raw = f.read()
-        self.send_response(200)
-        self.send_header("Content-Type", MIME.get(os.path.splitext(p)[1], "application/octet-stream"))
-        self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-cache")
-        self.end_headers()
-        self.wfile.write(raw)
+        return self.static_from(WWW_DIR, rel)
 
     def route(self, method):
         app = self.server.app
         path = urlparse(self.path).path
+        if path == "/spesa":
+            return self.redirect("spesa/")
+        if path.startswith("/spesa/"):
+            rest = path[len("/spesa/"):]
+            if rest.startswith("api/"):
+                return self.spesa_api(method, [unquote(p) for p in rest[4:].split("/") if p])
+            if method != "GET":
+                return self.send_json(405, {"error": "Metodo non consentito"})
+            return self.static_from(SPESA_DIR, rest)
         try:
             if not path.startswith("/api/"):
                 if method != "GET":
@@ -920,6 +1147,45 @@ class MCPHandler(Base):
         self.send_json(200, res, extra)
 
 
+class SpesaHandler(Base):
+    """App Spesa per i telefoni: pagine libere, dati protetti dalla chiave della Spesa.
+
+    Da fuori casa va pubblicata dietro un tunnel con login (es. Cloudflare Tunnel + Access);
+    la chiave è una seconda protezione.
+    """
+
+    def key_ok(self):
+        key = self.server.app.opt["spesa_key"]
+        q = urlparse(self.path).query
+        given = self.headers.get("X-Spesa-Key") or ""
+        if not given and q:
+            m = re.search(r"(?:^|&)k=([^&]+)", q)
+            given = unquote(m.group(1)) if m else ""
+        if given and hmac.compare_digest(given.encode(), key.encode()):
+            return True
+        time.sleep(0.5)
+        self.send_json(401, {"error": "Chiave della Spesa mancante o errata"})
+        return False
+
+    def handle_any(self, method):
+        path = urlparse(self.path).path
+        if path == "/health":
+            return self.send_json(200, {"ok": True, "version": VERSION})
+        if path.startswith("/api/"):
+            if not self.key_ok():
+                return
+            return self.spesa_api(method, [unquote(p) for p in path[5:].split("/") if p])
+        if method != "GET":
+            return self.send_json(405, {"error": "Metodo non consentito"})
+        return self.static_from(SPESA_DIR, path.lstrip("/"))
+
+    def do_GET(self):
+        self.handle_any("GET")
+
+    def do_POST(self):
+        self.handle_any("POST")
+
+
 class App:
     def __init__(self):
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -927,6 +1193,7 @@ class App:
         self.store = Store(os.path.join(DATA_DIR, "cambusa.db"))
         self.pantry = Pantry(self.store)
         self.mcp = MCP(self.store, self.pantry)
+        self.spesa = Spesa(self.store, self.pantry)
 
     def import_data(self, b):
         cols = b.get("collections") if isinstance(b, dict) else None
@@ -971,10 +1238,12 @@ class App:
     def run(self):
         self.serve(UIHandler, UI_PORT)
         self.serve(MCPHandler, MCP_PORT)
+        self.serve(SpesaHandler, SPESA_PORT)
         threading.Thread(target=self.routine_loop, daemon=True).start()
         log(f"Cambusa {VERSION} avviata. Documenti: {self.store.count()}. "
             f"Claude per foto e ricette: {'attivo' if self.opt.get('anthropic_api_key') else 'non configurato'}.")
         log(f"Connettore MCP: http://<indirizzo-di-home-assistant>:{MCP_PORT}/mcp/{self.opt['mcp_token']}")
+        log(f"App Spesa: http://<indirizzo-di-home-assistant>:{SPESA_PORT}/?k={self.opt['spesa_key']}")
         while True:
             time.sleep(3600)
 

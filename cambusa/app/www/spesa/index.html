@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cf3a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spesa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Spesa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141210);--ink:light-dark(#1b1a18,#f1ede6);--mute:light-dark(#6b655d,#a9a196);--soft:light-dark(#f5f2ec,#1e1b18);--line:light-dark(#ebe6dd,#2b2622);--red:#cf3a2a;--redd:light-dark(#cf3a2a,#ff7b6e);--ok:light-dark(#1f6b43,#8fd0a6);--lemon:#f4c430}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom);overscroll-behavior-y:contain}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 14px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;max-width:640px;margin:0 auto}
+h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.01em}
+#sub{font-size:15px;opacity:.9;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#8fe3ae;display:inline-block}
+.dot.off{background:#ffd166}.dot.err{background:#ffb3a8}
+form.add{display:flex;gap:8px;max-width:640px;margin:12px auto 0}
+form.add input{flex:1;min-height:50px;border:0;border-radius:14px;padding:0 16px;background:#fff;color:#1b1a18;font-size:17px}
+form.add input::placeholder{color:#6b655d}
+form.add button{width:50px;min-height:50px;border:0;border-radius:14px;background:rgba(0,0,0,.2);color:#fff;font-size:28px;line-height:1}
+main{max-width:640px;margin:0 auto;padding:6px 0 40px}
+h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 16px 4px}
+ul{list-style:none;margin:0;padding:0}
+li{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.row{position:relative;z-index:1;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;background:var(--bg);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.row.anim{transition:transform .18s ease}
+.ck{flex:none;width:28px;height:28px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;background:none;padding:0}
+.ck svg{width:16px;height:16px;opacity:0}
+.done .ck{background:var(--ok);border-color:var(--ok)}
+.done .ck svg{opacity:1}
+.txt{flex:1;display:flex;flex-direction:column}
+.nm{font-size:17px;overflow-wrap:anywhere}
+.nt{font-size:14px;color:var(--mute)}
+.done .nm{text-decoration:line-through;color:var(--mute)}
+.pend .nm::after{content:" ·";color:var(--mute)}
+.bin{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;background:var(--redd);color:#fff;font-weight:600;font-size:15px}
+.ed{flex:none;border:0;background:none;color:var(--mute);width:36px;height:36px;border-radius:10px;font-size:20px;line-height:1}
+.done .ed{display:none}
+details.presi{margin-top:14px}
+details.presi summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;color:var(--mute);font-weight:600;cursor:pointer}
+details.presi summary::-webkit-details-marker{display:none}
+details.presi summary .chev{transition:transform .15s}
+details[open].presi summary .chev{transform:rotate(90deg)}
+.link{border:0;background:none;color:var(--redd);font-weight:600;padding:8px 0}
+.empty{padding:48px 24px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;z-index:20;background:#1b1a18;color:#fff;border-radius:14px;padding:12px 14px 12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toastT{flex:1}
+#toast[hidden]{display:none}
+#toast button{flex:none;white-space:nowrap;border:0;background:none;color:var(--lemon);font-weight:700;padding:4px 2px}
+.pair{max-width:420px;margin:40px auto;padding:0 20px}
+.pair p{color:var(--mute)}
+.pair input{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);margin:8px 0 12px}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;padding:0 18px;width:100%}
+dialog{border:0;border-radius:18px;padding:18px;width:min(420px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 10px;font-size:19px}
+dialog label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+dialog input,dialog select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--soft);margin-top:4px}
+.drow{display:flex;gap:10px;margin-top:16px}
+.drow button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:none;font-weight:600}
+.drow .go{background:var(--red);border-color:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Spesa</h1><span id="sub"><i class="dot" id="dot"></i><span id="cnt"></span></span></div>
+  <form class="add" id="addF" autocomplete="off">
+    <input id="addIn" enterkeyhint="done" placeholder="Aggiungi un prodotto…" aria-label="Aggiungi un prodotto" maxlength="80">
+    <button aria-label="Aggiungi">+</button>
+  </form>
+</header>
+<main id="main"></main>
+<div id="toast" hidden role="status"><span id="toastT"></span><button id="toastU" type="button">Annulla</button></div>
+<dialog id="dlg">
+  <form method="dialog" id="dlgF">
+    <h3>Modifica</h3>
+    <label>Prodotto<input id="eName" maxlength="80" required></label>
+    <label>Nota (quantità, formato…)<input id="eNote" maxlength="40"></label>
+    <label>Reparto<select id="eRep"></select></label>
+    <div class="drow"><button value="cancel" type="button" id="eCancel">Annulla</button><button value="ok" class="go">Salva</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const INGRESS = /\/hassio_ingress\//.test(location.pathname);
+const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('spesa.' + k)); localStorage.setItem('spesa.' + k, JSON.stringify(v)); } catch (e) { return null; } };
+const REPARTI_DEF = [['frutta','Frutta e verdura'],['latticini','Latticini e uova'],['carne','Carne, pesce e salumi'],['pane','Pane, pasta e riso'],['dispensa','Dispensa'],['surgelati','Surgelati'],['bevande','Bevande, tè e caffè'],['dolci','Dolci e colazione'],['casa','Casa e igiene'],['altro','Altro']];
+
+// --- chiave: arriva una volta con ?k=..., poi resta salvata sul telefono ---
+const qk = new URLSearchParams(location.search).get('k');
+if (qk) { LS('key', qk); history.replaceState(null, '', location.pathname); }
+let key = LS('key') || '';
+
+let S = LS('state') || {rev: -1, items: [], reparti: REPARTI_DEF.map(([id, nome]) => ({id, nome}))};
+let outbox = LS('outbox') || [];
+let net = 'ok', syncing = false, needPair = false, openPresi = LS('presi') || false;
+
+const uid = () => 'l' + Date.now().toString(16) + Math.random().toString(16).slice(2, 6);
+const save = () => { LS('state', S); LS('outbox', outbox); };
+const repName = id => (S.reparti.find(r => r.id === id) || {}).nome || 'Altro';
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+async function api(path, body) {
+  const h = {'Content-Type': 'application/json'};
+  if (key && !INGRESS) h['X-Spesa-Key'] = key;
+  const r = await fetch('api/' + path, {method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
+  if (r.status === 401) { const e = new Error('chiave'); e.pair = true; throw e; }
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+
+// --- operazioni locali (subito a schermo, poi in coda verso Cambusa) ---
+function apply(op) {
+  const I = S.items;
+  if (op.op === 'add') {
+    if (I.some(x => !x.done && norm(x.name) === norm(op.name))) return false;
+    I.push({id: op.id, name: op.name, note: op.note || '', done: false, doneTs: 0, addedTs: op.ts, reparto: op.reparto || '', pend: true});
+  } else if (op.op === 'toggle') {
+    const x = I.find(x => x.id === op.id); if (!x) return false;
+    x.done = op.done; x.doneTs = op.done ? op.ts : 0;
+  } else if (op.op === 'edit') {
+    const x = I.find(x => x.id === op.id); if (!x) return false;
+    if (op.name) x.name = op.name; if ('note' in op) x.note = op.note; if (op.reparto) x.reparto = op.reparto;
+  } else if (op.op === 'delete') {
+    S.items = I.filter(x => x.id !== op.id);
+  } else if (op.op === 'clear') {
+    S.items = I.filter(x => !x.done);
+  }
+  return true;
+}
+function act(op) {
+  op.ts = op.ts || Date.now();
+  if (apply(op) === false) return false;
+  outbox.push(op); save(); render(); sync();
+  return true;
+}
+
+async function sync() {
+  if (syncing || needPair) return;
+  syncing = true;
+  try {
+    if (outbox.length) {
+      const sent = outbox.slice(0, 100);
+      const res = await api('batch', {ops: sent});
+      outbox = outbox.slice(sent.length);
+      take(res.list);
+    } else {
+      const {rev} = await api('rev');
+      if (rev !== S.rev) take(await api('list'));
+    }
+    net = 'ok';
+  } catch (e) {
+    if (e.pair) { needPair = true; }
+    else net = navigator.onLine ? 'err' : 'off';
+  } finally {
+    syncing = false; save(); render();
+    if (outbox.length && net === 'ok' && !needPair) setTimeout(sync, 50);
+  }
+}
+function take(list) {
+  S = {rev: list.rev, items: list.items, reparti: list.reparti && list.reparti.length ? list.reparti : S.reparti};
+  for (const op of outbox) apply(op); // le modifiche non ancora inviate restano visibili
+}
+
+// --- disegno ---
+const CK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function row(x) {
+  return `<li data-id="${esc(x.id)}" class="${x.done ? 'done' : ''}${x.pend ? ' pend' : ''}"><div class="bin">Elimina</div><div class="row"><button class="ck" type="button" aria-label="${x.done ? 'Togli la spunta a' : 'Spunta'} ${esc(x.name)}">${CK}</button><span class="txt"><span class="nm">${esc(x.name)}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</span><button class="ed" type="button" aria-label="Modifica ${esc(x.name)}">⋯</button></div></li>`;
+}
+function render() {
+  const m = $('#main');
+  if (needPair) {
+    $('#cnt').textContent = '';
+    m.innerHTML = `<div class="pair"><h2 style="margin:0 0 6px">Collega il telefono</h2><p>Incolla la chiave della Spesa. La trovi nel registro di Cambusa in Home Assistant, nella riga “App Spesa”, dopo <b>?k=</b>.</p><form id="pairF"><input id="pairIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chiave della Spesa" aria-label="Chiave della Spesa"><button class="btn">Collega</button></form></div>`;
+    $('#pairF').onsubmit = e => { e.preventDefault(); key = $('#pairIn').value.trim(); LS('key', key); needPair = false; sync(); };
+    return;
+  }
+  const todo = S.items.filter(x => !x.done), done = S.items.filter(x => x.done).sort((a, b) => b.doneTs - a.doneTs);
+  $('#cnt').textContent = todo.length ? `${todo.length} da prendere` : 'tutto preso';
+  $('#dot').className = 'dot' + (net === 'off' ? ' off' : net === 'err' ? ' err' : '');
+  $('#dot').title = net === 'ok' ? (outbox.length ? 'Invio in corso' : 'Sincronizzata') : 'Offline: le modifiche partono appena torna la rete';
+  if (!S.items.length) { m.innerHTML = '<div class="empty"><b>Lista vuota</b>Aggiungi qualcosa qui sopra.</div>'; return; }
+  const order = S.reparti.map(r => r.id);
+  const groups = {};
+  for (const x of todo) { const k = x.pend && !x.reparto ? '_new' : (x.reparto || 'altro'); (groups[k] = groups[k] || []).push(x); }
+  let h = '';
+  if (groups._new) h += `<h2>Appena aggiunti</h2><ul>${groups._new.map(row).join('')}</ul>`;
+  for (const k of order) if (groups[k]) h += `<h2>${esc(repName(k))}</h2><ul>${groups[k].sort((a, b) => norm(a.name).localeCompare(norm(b.name))).map(row).join('')}</ul>`;
+  if (!todo.length) h += '<div class="empty"><b>Tutto preso!</b>Bravo.</div>';
+  if (done.length) h += `<details class="presi"${openPresi ? ' open' : ''}><summary><span><span class="chev">›</span> Presi (${done.length})</span><button class="link" type="button" id="clr">Svuota presi</button></summary><ul>${done.map(row).join('')}</ul></details>`;
+  m.innerHTML = h;
+  const d = m.querySelector('details.presi'); if (d) d.ontoggle = () => { openPresi = d.open; LS('presi', openPresi); };
+  const c = $('#clr'); if (c) c.onclick = e => { e.preventDefault(); const back = done.map(x => ({...x})); act({op: 'clear'}); toast(`Tolti ${back.length} presi`, () => back.forEach(x => act({op: 'add', id: uid(), name: x.name, note: x.note, reparto: x.reparto}))); };
+}
+
+// --- tocchi: spunta, modifica, scorri per eliminare ---
+let drag = null, lastSwipe = 0;
+$('#main').addEventListener('click', e => {
+  const li = e.target.closest('li'); if (!li || Date.now() - lastSwipe < 350) return;
+  const x = S.items.find(i => i.id === li.dataset.id); if (!x) return;
+  if (e.target.closest('.ed')) return edit(x);
+  act({op: 'toggle', id: x.id, done: !x.done});
+  if (!x.done && navigator.vibrate) navigator.vibrate(8);
+});
+$('#main').addEventListener('pointerdown', e => {
+  const r = e.target.closest('.row'); if (!r || e.target.closest('.ed')) return;
+  drag = {r, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, id: r.parentElement.dataset.id};
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; } if (Math.abs(dx) < 10) return; drag.moved = true; drag.r.classList.remove('anim'); }
+  drag.dx = Math.min(0, dx); drag.r.style.transform = `translateX(${drag.dx}px)`;
+});
+const endDrag = () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) return;
+  lastSwipe = Date.now();
+  d.r.classList.add('anim');
+  if (d.dx < -Math.min(140, d.r.offsetWidth * 0.35)) {
+    d.r.style.transform = 'translateX(-110%)';
+    const x = S.items.find(i => i.id === d.id);
+    setTimeout(() => { if (!x) return; const back = {...x}; act({op: 'delete', id: x.id}); toast(`Eliminato: ${x.name}`, () => act({op: 'add', id: uid(), name: back.name, note: back.note, reparto: back.reparto})); }, 160);
+  } else d.r.style.transform = '';
+};
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+// --- aggiunta ---
+$('#addF').onsubmit = e => {
+  e.preventDefault();
+  const v = $('#addIn').value.replace(/\s+/g, ' ').trim(); if (!v) return;
+  const dup = S.items.find(x => !x.done && norm(x.name) === norm(v));
+  if (dup) { toast(`${dup.name} è già in lista`); }
+  else act({op: 'add', id: uid(), name: v.slice(0, 80)});
+  $('#addIn').value = '';
+};
+
+// --- modifica ---
+const dlg = $('#dlg'); let editing = null;
+$('#eRep').innerHTML = REPARTI_DEF.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+function edit(x) {
+  editing = x; $('#eName').value = x.name; $('#eNote').value = x.note || ''; $('#eRep').value = x.reparto || 'altro';
+  dlg.showModal();
+}
+$('#eCancel').onclick = () => dlg.close();
+$('#dlgF').onsubmit = e => {
+  e.preventDefault();
+  const n = $('#eName').value.replace(/\s+/g, ' ').trim(); if (!n || !editing) return dlg.close();
+  act({op: 'edit', id: editing.id, name: n, note: $('#eNote').value.trim(), reparto: $('#eRep').value});
+  dlg.close();
+};
+
+// --- avvisi con annulla ---
+let tT;
+function toast(msg, undo) {
+  $('#toastT').textContent = msg; $('#toastU').hidden = !undo;
+  $('#toastU').onclick = () => { $('#toast').hidden = true; undo && undo(); };
+  $('#toast').hidden = false; clearTimeout(tT); tT = setTimeout(() => $('#toast').hidden = true, 5000);
+}
+
+// --- aggiornamento automatico ---
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 4000);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync());
+window.addEventListener('online', sync);
+window.addEventListener('offline', () => { net = 'off'; render(); });
+if ('serviceWorker' in navigator && !INGRESS && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render(); sync();
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,13 @@
 # Novità
 
+## 0.2.0
+
+- Nuova app **Spesa** per i telefoni (porta `8766`): lista della spesa in stile Keep, con prodotti
+  raggruppati per reparto, spunta con un tocco, scorrimento a sinistra per eliminare, modifica di
+  nome, nota e reparto, funzionamento offline e sincronizzazione automatica con Cambusa.
+- La stessa app è raggiungibile anche dentro Home Assistant all'indirizzo `spesa/` di Cambusa.
+- Nuova opzione **Chiave dell'app Spesa** (generata in automatico se vuota).
+
 ## 0.1.0
 
 - Prima versione: l'app della dispensa portata in Home Assistant, con database locale,

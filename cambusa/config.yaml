@@ -1,5 +1,5 @@
 name: Cambusa
-version: "0.1.0"
+version: "0.2.0"
 slug: cambusa
 description: La dispensa di casa — scorte, scadenze e lista della spesa, con Claude
 url: https://github.com/dryrocknroll/cambusa-ha
@@ -15,8 +15,10 @@ panel_icon: mdi:food-variant
 panel_title: Cambusa
 ports:
   8765/tcp: 8765
+  8766/tcp: 8766
 ports_description:
   8765/tcp: Connettore MCP (Claude e Assist)
+  8766/tcp: App Spesa per i telefoni
 watchdog: http://[HOST]:[PORT:8765]/health
 backup: hot
 options:
@@ -24,8 +26,10 @@ options:
   model: claude-sonnet-5-5
   model_fast: claude-haiku-5-5
   mcp_token: ""
+  spesa_key: ""
 schema:
   anthropic_api_key: password?
   model: str?
   model_fast: str?
   mcp_token: password?
+  spesa_key: password?
