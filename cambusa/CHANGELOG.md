@@ -1,5 +1,10 @@
 # Novità
 
+## 0.2.2
+
+- App Spesa: ora si può installare come app anche dietro il login di Cloudflare Access
+  (il manifest viene richiesto insieme al login).
+
 ## 0.2.1
 
 - App Spesa: se la chiave è sbagliata ora compare "Chiave non valida"; si può incollare anche il link intero.
