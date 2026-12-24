@@ -110,7 +110,7 @@ let key = LS('key') || '';
 
 let S = LS('state') || {rev: -1, items: [], reparti: REPARTI_DEF.map(([id, nome]) => ({id, nome}))};
 let outbox = LS('outbox') || [];
-let net = 'ok', syncing = false, needPair = false, openPresi = LS('presi') || false;
+let net = 'ok', syncing = false, needPair = false, pairErr = false, openPresi = LS('presi') || false;
 
 const uid = () => 'l' + Date.now().toString(16) + Math.random().toString(16).slice(2, 6);
 const save = () => { LS('state', S); LS('outbox', outbox); };
@@ -165,7 +165,7 @@ async function sync() {
       const {rev} = await api('rev');
       if (rev !== S.rev) take(await api('list'));
     }
-    net = 'ok';
+    net = 'ok'; pairErr = false;
   } catch (e) {
     if (e.pair) { needPair = true; }
     else net = navigator.onLine ? 'err' : 'off';
@@ -189,7 +189,14 @@ function render() {
   if (needPair) {
     $('#cnt').textContent = '';
     m.innerHTML = `<div class="pair"><h2 style="margin:0 0 6px">Collega il telefono</h2><p>Incolla la chiave della Spesa. La trovi nel registro di Cambusa in Home Assistant, nella riga “App Spesa”, dopo <b>?k=</b>.</p><form id="pairF"><input id="pairIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chiave della Spesa" aria-label="Chiave della Spesa"><button class="btn">Collega</button></form></div>`;
-    $('#pairF').onsubmit = e => { e.preventDefault(); key = $('#pairIn').value.trim(); LS('key', key); needPair = false; sync(); };
+    if (pairErr) $('#pairF').insertAdjacentHTML('beforebegin', '<p class="pairErr" role="alert" style="color:#e5533d;font-weight:600">Chiave non valida: controlla di averla copiata tutta (24 caratteri, fino a fine riga).</p>');
+    $('#pairF').onsubmit = e => {
+      e.preventDefault();
+      let v = $('#pairIn').value.trim();
+      const m = v.match(/[?&]k=([^&#\s]+)/); if (m) v = decodeURIComponent(m[1]); // accetta anche il link intero
+      if (!v) return;
+      key = v; LS('key', key); needPair = false; pairErr = true; sync();
+    };
     return;
   }
   const todo = S.items.filter(x => !x.done), done = S.items.filter(x => x.done).sort((a, b) => b.doneTs - a.doneTs);

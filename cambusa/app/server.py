@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -1203,6 +1203,13 @@ class App:
         if self.store.count() and not replace:
             raise BadRequest("Il database non è vuoto: importazione annullata per non sovrascrivere i dati")
         ops = []
+        if replace and self.store.count():
+            # copia di sicurezza dei dati attuali prima di sostituirli
+            safe = os.path.join(DATA_DIR, f"prima-del-ripristino-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json")
+            with open(safe, "w", encoding="utf-8") as f:
+                json.dump({"app": "cambusa", "version": VERSION, "exported": datetime.now().isoformat(),
+                           "collections": self.store.export()}, f, ensure_ascii=False)
+            log(f"Copia di sicurezza salvata in {safe}")
         if replace:
             for c in COLLECTIONS:
                 for d in self.store.list(c):

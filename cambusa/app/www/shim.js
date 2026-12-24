@@ -141,5 +141,29 @@
       } catch (err) { b.firstChild.textContent = 'Importazione non riuscita: ' + err.message }
     };
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offerImport); else offerImport();
+  /* ---------- ripristino completo da un backup (sostituisce tutti i dati) ---------- */
+  function addRestore() {
+    const tb = document.querySelector('#vTab .tbar');
+    if (!tb || document.getElementById('cbRestore')) return;
+    const l = document.createElement('label');
+    l.className = 'btn'; l.id = 'cbRestore';
+    l.style.cssText = 'display:inline-flex;align-items:center;cursor:pointer';
+    l.innerHTML = 'Ripristina backup<input type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px">';
+    tb.appendChild(l);
+    l.querySelector('input').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const b = ensureBar(); b.dataset.mode = 'import'; b.style.display = 'flex';
+      try {
+        const data = JSON.parse(await f.text());
+        if (!data || typeof data.collections !== 'object') throw new Error('file di backup non riconosciuto');
+        if (!confirm('Sostituire TUTTI i dati di Cambusa (prodotti, lista della spesa, scontrini, ricette) con quelli del file "' + f.name + '"?\n\nPrima viene salvata una copia di sicurezza dei dati attuali.')) { b.style.display = 'none'; b.dataset.mode = ''; return; }
+        b.textContent = 'Ripristino in corso…';
+        const r = await api('import', { method: 'POST', body: JSON.stringify(Object.assign({}, data, { replace: true })) });
+        b.textContent = 'Ripristinati ' + r.importati + ' documenti. Ricarico…';
+        setTimeout(() => location.reload(), 1500);
+      } catch (err) { b.textContent = 'Ripristino non riuscito: ' + err.message; b.dataset.mode = ''; setTimeout(() => { b.style.display = 'none' }, 6000) }
+    };
+  }
+  function boot() { offerImport(); addRestore(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

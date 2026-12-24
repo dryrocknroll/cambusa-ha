@@ -1,5 +1,11 @@
 # Novità
 
+## 0.2.1
+
+- App Spesa: se la chiave è sbagliata ora compare "Chiave non valida"; si può incollare anche il link intero.
+- Nuovo pulsante **Ripristina backup** nella vista Tabella: sostituisce tutti i dati con quelli di un file di
+  backup, dopo aver salvato una copia di sicurezza dei dati attuali.
+
 ## 0.2.0
 
 - Nuova app **Spesa** per i telefoni (porta `8766`): lista della spesa in stile Keep, con prodotti
