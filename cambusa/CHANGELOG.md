@@ -1,5 +1,12 @@
 # Novità
 
+## 0.2.4
+
+- Icone per tipo di prodotto (18, solo linea) nelle schede, nella ricerca, nelle abitudini e nell'app Spesa.
+- Nuovi filtri per tipo sopra l'elenco dei prodotti, da combinare con quelli per posizione.
+- "Bevande" si divide da sola in bevande, tè/caffè/infusi e vino/alcolici: i dati non cambiano.
+- Spesa: passata, pelati, sughi e pesto vanno nel reparto Dispensa, non più in Frutta e verdura.
+
 ## 0.2.3
 
 - Due nuove posizioni per gli alcolici: **Cantinetta casa** e **Cantinetta cantina**, nei filtri, nelle schede,

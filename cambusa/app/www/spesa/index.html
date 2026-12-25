@@ -40,6 +40,8 @@ li{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
 .ck svg{width:16px;height:16px;opacity:0}
 .done .ck{background:var(--ok);border-color:var(--ok)}
 .done .ck svg{opacity:1}
+.ico{flex:none;width:26px;height:26px}
+.done .ico{opacity:.45}
 .txt{flex:1;display:flex;flex-direction:column}
 .nm{font-size:17px;overflow-wrap:anywhere}
 .nt{font-size:14px;color:var(--mute)}
@@ -94,6 +96,7 @@ dialog input,dialog select{width:100%;min-height:46px;border:1.5px solid var(--l
     <div class="drow"><button value="cancel" type="button" id="eCancel">Annulla</button><button value="ok" class="go">Salva</button></div>
   </form>
 </dialog>
+<script src="icone.js"></script>
 <script>
 (() => {
 'use strict';
@@ -182,7 +185,7 @@ function take(list) {
 // --- disegno ---
 const CK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function row(x) {
-  return `<li data-id="${esc(x.id)}" class="${x.done ? 'done' : ''}${x.pend ? ' pend' : ''}"><div class="bin">Elimina</div><div class="row"><button class="ck" type="button" aria-label="${x.done ? 'Togli la spunta a' : 'Spunta'} ${esc(x.name)}">${CK}</button><span class="txt"><span class="nm">${esc(x.name)}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</span><button class="ed" type="button" aria-label="Modifica ${esc(x.name)}">⋯</button></div></li>`;
+  return `<li data-id="${esc(x.id)}" class="${x.done ? 'done' : ''}${x.pend ? ' pend' : ''}"><div class="bin">Elimina</div><div class="row"><button class="ck" type="button" aria-label="${x.done ? 'Togli la spunta a' : 'Spunta'} ${esc(x.name)}">${CK}</button>${ICONE.di({name: x.name, category: x.categoria, reparto: x.reparto})}<span class="txt"><span class="nm">${esc(x.name)}</span>${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</span><button class="ed" type="button" aria-label="Modifica ${esc(x.name)}">⋯</button></div></li>`;
 }
 function render() {
   const m = $('#main');

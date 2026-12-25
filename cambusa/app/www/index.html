@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cambusa</title>
+<script src="spesa/icone.js"></script>
 <script src="shim.js"></script>
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,6 +79,12 @@ section{padding:22px 0 6px}
 @media(min-width:760px){.list.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:64px}
 .card .n{font-weight:600;font-size:17px}
+.ico{width:26px;height:26px;flex:none;display:block}
+.card.ic{grid-template-columns:26px minmax(0,1fr) auto}
+.card.ic .ico{margin-top:1px}
+.card.ic .meta{grid-column:2/-1}
+.chip .ico{width:22px;height:22px}
+#itT .ico{display:inline-block;vertical-align:-5px;margin-right:10px}
 .card .sub{color:var(--mute);font-size:14px}
 .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
@@ -120,6 +127,7 @@ section{padding:22px 0 6px}
   <section>
     <div class="sh"><h2>Tutto in casa</h2><small id="cntAll"></small></div>
     <div class="scroll"><div class="chips" id="chips"></div></div>
+    <div class="scroll"><div class="chips" id="chipsT" role="group" aria-label="Filtra per tipo di prodotto"></div></div>
     <input class="search" id="q" type="search" placeholder="Cerca un prodotto o una marca" aria-label="Cerca">
     <div class="list two" id="listAll"></div>
   </section>
@@ -483,7 +491,7 @@ const money=s=>{if(s===null||s===undefined||s==='')return null;const v=parseFloa
 const eur=v=>(+v||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
 const pIn=v=>v===null||v===undefined||v===''?'':String(v).replace('.',',');
 
-let shop=[],routines=[],rReady=false,appliedDay='',dnMode='consumed',receipts=[],spPer='month',db=null,ready=false,items=[],filter='all',q='',view='dash',CF=[],cfgReady=false,tFilter='active',tq='',tSort={k:'addedTs',d:-1},tDirty=false,pendingFocus=null,imp=null;
+let shop=[],routines=[],rReady=false,appliedDay='',dnMode='consumed',receipts=[],spPer='month',db=null,ready=false,items=[],filter='all',tipoF='',q='',view='dash',CF=[],cfgReady=false,tFilter='active',tq='',tSort={k:'addedTs',d:-1},tDirty=false,pendingFocus=null,imp=null;
 $('#today').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 
 function deadline(it){
@@ -508,7 +516,7 @@ const byDate=(a,b)=>level(a).n-level(b).n||String(a.name).localeCompare(String(b
 function card(it){
   const L=level(it),loc=locOf(it);
   const sub=[it.brand,it.format,(+it.qty>1?'× '+it.qty:''),(money(it.price)!==null?eur(it.price):'')].filter(Boolean).map(esc).join(' · ');
-  return `<button class="card" data-id="${esc(it.id)}"><div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
+  return `<button class="card ic" data-id="${esc(it.id)}">${ICONE.di(it)}<div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
 }
 
 function render(){
@@ -528,8 +536,12 @@ function render(){
   $('#listO').innerHTML=opn.length?opn.map(card).join(''):'<div class="empty">Nessuna confezione aperta.</div>';
   const cnt=id=>A.filter(i=>i.location===id).length;
   $('#chips').innerHTML=[{id:'all',n:'Tutto'},...LOC].map(l=>`<button class="chip" data-f="${l.id}" aria-pressed="${filter===l.id}">${l.c?`<i class="dot" style="background:${l.c}"></i>`:''}${l.n} <em>${l.id==='all'?A.length:cnt(l.id)}</em></button>`).join('');
+  const inLoc=A.filter(i=>filter==='all'||i.location===filter),nT={};
+  for(const i of inLoc){const t=ICONE.tipo(i);nT[t]=(nT[t]||0)+1}
+  if(tipoF&&!nT[tipoF])tipoF='';
+  $('#chipsT').innerHTML=ICONE.ordine.filter(t=>nT[t]).map(t=>`<button class="chip" data-tp="${t}" aria-pressed="${tipoF===t}">${ICONE.svg(t)}${ICONE.nome(t)} <em>${nT[t]}</em></button>`).join('');
   const qq=q.trim().toLowerCase();
-  const all=A.filter(i=>(filter==='all'||i.location===filter)&&(!qq||(String(i.name)+' '+String(i.brand||'')).toLowerCase().includes(qq))).sort(byDate);
+  const all=inLoc.filter(i=>(!tipoF||ICONE.tipo(i)===tipoF)&&(!qq||(String(i.name)+' '+String(i.brand||'')).toLowerCase().includes(qq))).sort(byDate);
   $('#cntAll').textContent=A.length+' prodotti';
   $('#listAll').innerHTML=all.length?all.map(card).join(''):`<div class="empty">${A.length?'Nessun prodotto con questo filtro.':'La dispensa è vuota: aggiungi la prima spesa dalle foto.'}</div>`;
   const H=items.filter(i=>i.status==='consumed'||i.status==='discarded').sort((a,b)=>(b.doneTs||0)-(a.doneTs||0));
@@ -654,7 +666,7 @@ $('#saveAll').onclick=async()=>{
 let cur=null;
 function openItem(id){
   const it=items.find(i=>i.id===id);if(!it)return;cur={...it};
-  $('#itT').textContent=it.name||'Prodotto';drawItem();openSheet('#shItem');
+  $('#itT').innerHTML=ICONE.di(it)+esc(it.name||'Prodotto');drawItem();openSheet('#shItem');
 }
 function drawItem(){
   const c=cur,L=level(c),multi=+c.qty>1;
@@ -847,7 +859,7 @@ function drawRoutines(){
   $('#listR').innerHTML=routines.slice().sort((a,b)=>(a.unitsLeft/(a.perDay||1))-(b.unitsLeft/(b.perDay||1))).map(r=>{
     const it=items.find(i=>i.id===r.itemId),left=+r.unitsLeft||0,dd=+r.perDay>0?Math.floor(left/r.perDay):Infinity;
     const l=left<=0?'x':r.paused?'no':dd<=3?'u':dd<=7?'w':'ok',t=left<=0?'finito, da ricomprare':r.paused?'in pausa':dd<=7?'finisce tra '+dd+' gg':'circa '+dd+' giorni';
-    return `<button class="card" data-id="${esc(r.itemId)}"><div><div class="n">${esc(it?.name||r.name||'Prodotto')}</div><div class="sub">${esc(fN(r.perDay))} ${esc(r.unit)} al giorno · restano ${esc(fN(left))} ${esc(r.unit)}</div></div><span class="pill ${l}">${esc(t)}</span></button>`}).join('');
+    return `<button class="card ic" data-id="${esc(r.itemId)}">${ICONE.di(it||{name:r.name,category:'bevande'})}<div><div class="n">${esc(it?.name||r.name||'Prodotto')}</div><div class="sub">${esc(fN(r.perDay))} ${esc(r.unit)} al giorno · restano ${esc(fN(left))} ${esc(r.unit)}</div></div><span class="pill ${l}">${esc(t)}</span></button>`}).join('');
 }
 function rtForm(c){
   const r=routines.find(x=>x.itemId===c.id);
@@ -889,7 +901,7 @@ $('#dnFile').onchange=async e=>{
     dnCand=ids;
     if(out?.certo===true&&ids.length===1){await dnDo(ids[0]);return}
     m.textContent=ids.length?(out?.certo&&ids.length===1?'Trovato. Conferma con un tocco:':'Quale di questi è?')+(out?.visto?' ('+String(out.visto).slice(0,60)+')':''):'Non lo trovo in dispensa'+(out?.visto?': sembra '+String(out.visto).slice(0,60):'')+'. Puoi segnarlo a mano dalla sua scheda.';
-    $('#dnOut').innerHTML=ids.map((it,k)=>`<button class="card" data-dn="${k}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="n">${esc(it.name)}</div><div class="sub">${esc([it.brand,it.format,LN[it.location]?.n,+it.qty>1?'× '+it.qty:''].filter(Boolean).join(' · '))}</div></div><span class="pill ${dnMode==='consumed'?'ok':'x'}">${dnMode==='consumed'?'Segna finito':'Segna buttato'}</span></button>`).join('');
+    $('#dnOut').innerHTML=ids.map((it,k)=>`<button class="card ic" data-dn="${k}">${ICONE.di(it)}<div><div class="n">${esc(it.name)}</div><div class="sub">${esc([it.brand,it.format,LN[it.location]?.n,+it.qty>1?'× '+it.qty:''].filter(Boolean).join(' · '))}</div></div><span class="pill ${dnMode==='consumed'?'ok':'x'}">${dnMode==='consumed'?'Segna finito':'Segna buttato'}</span></button>`).join('');
   }catch(err){m.className='msg err';m.textContent=err&&err.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':'Non sono riuscito a riconoscerla. Riprova con più luce.'}
   finally{dnBusy=false;$('#dnFile').value=''}
 };
@@ -1439,6 +1451,7 @@ route();
 /* ---------- lista ---------- */
 document.addEventListener('click',e=>{
   const c=e.target.closest('.card');if(c){openItem(c.dataset.id);return}
+  const tp=e.target.closest('[data-tp]');if(tp){tipoF=tipoF===tp.dataset.tp?'':tp.dataset.tp;render();return}
   const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
   const r=e.target.closest('[data-restore]');if(r&&ready){const it=items.find(i=>i.id===r.dataset.restore);if(it){const b={...it};put({...it,status:'active',doneAt:'',doneTs:0}).then(()=>toast('Ripristinato',()=>put(b))).catch(()=>toast('Non riuscito'))}}
 });

@@ -1,6 +1,6 @@
 // Spesa: tiene in cache l'app per aprirla anche senza rete. I dati passano sempre dalla rete.
-const CACHE = 'spesa-v4';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'spesa-v5';
+const SHELL = ['./', 'index.html', 'icone.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

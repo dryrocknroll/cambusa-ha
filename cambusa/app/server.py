@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -770,6 +770,7 @@ REPARTO_DA_CATEGORIA = {
     "dolci": "dolci", "detersivi e casa": "casa", "altro": "altro",
 }
 REPARTO_PAROLE = [
+    ("dispensa", r"passata|pelati|polpa di pomodor|concentrato|\bsug(o|hi)\b|\bpesto\b"),
     ("casa", r"detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|"
              r"sacchett|pannolin|salviet|spugn|candegg|anticalc|sgrassat|deodorant|bagnoschiuma|lavastovigl|pril|"
              r"pellicol|alluminio|tovagliol|piatti di carta|bicchieri"),
@@ -817,11 +818,11 @@ class Spesa:
 
     def _view(self, d, cats):
         v = d["data"]
-        rep = v.get("reparto") if v.get("reparto") in REPARTO_NOME else guess_reparto(
-            v.get("name"), cats.get(v.get("itemId") or ""))
+        cat = cats.get(v.get("itemId") or "")
+        rep = v.get("reparto") if v.get("reparto") in REPARTO_NOME else guess_reparto(v.get("name"), cat)
         return {"id": d["id"], "version": d["version"], "name": v.get("name") or "", "note": v.get("note") or "",
                 "done": bool(v.get("done")), "doneTs": int(v.get("doneTs") or 0), "addedTs": int(v.get("addedTs") or 0),
-                "reparto": rep}
+                "reparto": rep, "categoria": cat or ""}
 
     def list(self):
         now = int(time.time() * 1000)
