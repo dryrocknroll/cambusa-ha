@@ -1,5 +1,9 @@
 # Novità
 
+## 0.2.7
+
+- Tolta la sezione Ricette: Cambusa non usa più credito API per proporle.
+
 ## 0.2.6
 
 - Ricette, foto e scontrini: le risposte di Claude non vengono più tagliate a metà (il limite era troppo basso per i modelli recenti).

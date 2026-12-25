@@ -1,7 +1,7 @@
 # Cambusa per Home Assistant
 
 Repository di app (add-on) per Home Assistant con **Cambusa**, la dispensa di casa:
-scorte, scadenze, prodotti aperti, abitudini giornaliere, lista della spesa, scontrini e ricette,
+scorte, scadenze, prodotti aperti, abitudini giornaliere, lista della spesa, scontrini,
 con Claude per leggere le foto e per la voce tramite Assist.
 
 ## Installazione

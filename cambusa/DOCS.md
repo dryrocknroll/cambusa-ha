@@ -9,7 +9,7 @@ Apri **Cambusa** dalla barra laterale. Se il database è vuoto compare in basso 
 
 ## Configurazione
 
-- **Chiave API di Claude**: serve per leggere foto e scontrini e per le ricette. La crei su
+- **Chiave API di Claude**: serve per leggere foto e scontrini. La crei su
   [console.anthropic.com](https://console.anthropic.com). Senza chiave l'app funziona lo stesso,
   ma solo con l'inserimento a mano.
 - **Modello / Modello veloce**: lasciali come sono, salvo indicazioni diverse.

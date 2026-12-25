@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.6"
+VERSION = "0.2.7"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -478,7 +478,7 @@ class Pantry:
 
 
 # --------------------------------------------------------------------------
-# Claude via API (per foto, scontrini e ricette dall'app)
+# Claude via API (per foto e scontrini dall'app)
 # --------------------------------------------------------------------------
 class AIError(Exception):
     pass
@@ -573,7 +573,7 @@ def parse_json_text(t):
 MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MCP_INSTRUCTIONS = (
     "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, salato, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
-    "lista della spesa, abitudini giornaliere, scontrini e ricette. Per le domande veloci usa cambusa_riepilogo "
+    "lista della spesa, abitudini giornaliere e scontrini. Per le domande veloci usa cambusa_riepilogo "
     "e cambusa_cerca; per consumare o buttare usa cambusa_consuma; per la lista usa cambusa_lista_spesa; "
     "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
     "Il cibo fatto in casa non va mai messo nella lista della spesa. Rispondi in italiano."
@@ -1277,7 +1277,7 @@ class App:
         self.serve(SpesaHandler, SPESA_PORT)
         threading.Thread(target=self.routine_loop, daemon=True).start()
         log(f"Cambusa {VERSION} avviata. Documenti: {self.store.count()}. "
-            f"Claude per foto e ricette: {'attivo' if self.opt.get('anthropic_api_key') else 'non configurato'}.")
+            f"Claude per foto e scontrini: {'attivo' if self.opt.get('anthropic_api_key') else 'non configurato'}.")
         log(f"Connettore MCP: http://<indirizzo-di-home-assistant>:{MCP_PORT}/mcp/{self.opt['mcp_token']}")
         log(f"App Spesa: http://<indirizzo-di-home-assistant>:{SPESA_PORT}/?k={self.opt['spesa_key']}")
         while True:

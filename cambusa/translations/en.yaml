@@ -1,10 +1,10 @@
 configuration:
   anthropic_api_key:
     name: Claude API key
-    description: Used to read photos and receipts and to suggest recipes. Create it at console.anthropic.com.
+    description: Used to read photos and receipts. Create it at console.anthropic.com.
   model:
     name: Claude model
-    description: Model used for photos, receipts and recipes.
+    description: Model used for photos and receipts.
   model_fast:
     name: Fast model
     description: Model for light requests.

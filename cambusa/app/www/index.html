@@ -67,7 +67,7 @@ h1{font-size:clamp(38px,9vw,52px);font-weight:700;margin:6px 0 16px}
       <button class="big" id="addDone">Finito o buttato</button>
     </div>
     <div class="gs"><input id="gq" type="search" placeholder="Cerca in tutta la casa: prodotto, marca, posto…" aria-label="Cerca in tutta la casa" autocomplete="off"><button id="gqX" type="button" aria-label="Cancella ricerca" hidden>×</button></div>
-    <nav class="views" aria-label="Vista"><a href="#dispensa" id="vaDash">Dispensa</a><a href="#ricette" id="vaRic">Ricette</a><a href="#lista" id="vaLi">Lista <em id="liN"></em></a><a href="#calendario" id="vaCal">Calendario</a><a href="#tabella" id="vaTab">Tabella</a><a href="#spese" id="vaSp">Spese</a></nav>
+    <nav class="views" aria-label="Vista"><a href="#dispensa" id="vaDash">Dispensa</a><a href="#lista" id="vaLi">Lista <em id="liN"></em></a><a href="#calendario" id="vaCal">Calendario</a><a href="#tabella" id="vaTab">Tabella</a><a href="#spese" id="vaSp">Spese</a></nav>
   </div>
 </header>
 
@@ -103,7 +103,7 @@ section{padding:22px 0 6px}
 
   <div id="vDash">
   <section id="secU">
-    <div class="sh"><h2>Da consumare subito</h2><small>scaduti e in scadenza entro 3 giorni · <a class="link" href="#ricette">Idee per cucinarli</a></small></div>
+    <div class="sh"><h2>Da consumare subito</h2><small>scaduti e in scadenza entro 3 giorni</small></div>
     <div class="list two" id="listU"></div>
   </section>
 
@@ -263,23 +263,6 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 .ri span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ri.muted{color:var(--mute)}
 </style>
-  <div id="vRic" hidden>
-    <div class="sh"><h2>Cosa cucino?</h2><small>ricette con quello che hai, prima ciò che scade</small></div>
-    <div class="cpan rcf">
-      <div class="f">
-        <label>Persone<select class="fld" id="ricPer"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-        <label>Pasto<select class="fld" id="ricMeal"><option value="pranzo">Pranzo</option><option value="cena">Cena</option><option value="qualsiasi">Qualsiasi</option></select></label>
-        <label>Tempo<select class="fld" id="ricTime"><option value="veloce">Veloce, 20 min</option><option value="normale">Normale, 45 min</option><option value="calma">Con calma</option></select></label>
-      </div>
-      <label class="lbl" for="ricNote">Esigenze o voglie (facoltativo)</label>
-      <input class="fld" id="ricNote" maxlength="160" placeholder="es. senza lattosio, adatto ai bambini, voglia di pasta" autocomplete="off">
-      <label class="tog"><input type="checkbox" id="ricStrict"> Solo con quello che ho in casa</label>
-      <div class="row2"><button class="btn go" id="ricGo" type="button">Proponi ricette</button></div>
-      <div class="msg" id="ricMsg"></div>
-    </div>
-    <div class="rcl" id="ricList"></div>
-    <section id="ricSavedBox" hidden><div class="sh"><h3>Ricette salvate</h3><small id="ricSavedN"></small></div><div class="rcl" id="ricSaved"></div></section>
-  </div>
   <div id="vLista" hidden>
     <div class="sh"><h2>Lista della spesa</h2><small id="liCnt"></small></div>
     <form class="liadd" id="liForm"><input class="search" id="liIn" placeholder="Cosa devi comprare?" aria-label="Prodotto da comprare" autocomplete="off" maxlength="80"><button class="btn go" type="submit">Aggiungi</button></form>
@@ -354,40 +337,6 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 .tog input{width:22px;height:22px}
 .hint{font-size:14px;background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 </style>
-<style>
-.rcf .tog{margin-top:6px}
-.rcl{display:grid;gap:12px;margin-top:14px}
-@media(min-width:760px){.rcl{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.rc{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--soft);display:grid;gap:8px;align-content:start}
-.rc h3{font-size:20px;font-weight:700;line-height:1.2}
-.rc p{margin:0}
-.rc .rd{color:var(--mute);font-size:15px}
-.rc .meta{display:flex;flex-wrap:wrap;gap:6px}
-.rc .lbx{font-size:13px;color:var(--mute);margin-top:2px}
-.rc .tag.tx{color:var(--x);border-color:currentColor}
-.rc .tag.tw{color:var(--w);border-color:currentColor}
-.rc .tag.gone{opacity:.55;text-decoration:line-through}
-.rc .meta{align-items:center}
-.rc .rnote{font-size:14px;background:var(--bg);border-radius:10px;padding:8px 10px}
-.rc details{margin:0;border-top:1px solid var(--line);padding-top:4px}
-.rc details summary{font-size:16px;min-height:44px}
-.rc ol{margin:4px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px}
-.rc .row2{margin-top:4px}
-.rc.done{border-color:var(--basil)}
-.ckr{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--soft)}
-.ckr b{font-size:16px}.ckr small{color:var(--mute)}
-</style>
-<div class="sheet" id="shCook" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="ckT">
-    <div class="ph"><h3 id="ckT">Hai cucinato</h3><button class="close" data-close aria-label="Chiudi">×</button></div>
-    <p class="msg" style="margin-top:0">Controlla quanto hai usato di ogni prodotto: aggiorno la dispensa di conseguenza.</p>
-    <div class="rows" id="ckRows"></div>
-    <label class="tog"><input type="checkbox" id="ckLeft"> Sono avanzate porzioni da mettere in frigo</label>
-    <div class="f" id="ckLeftBox" hidden><label>Porzioni avanzate<input id="ckLeftN" inputmode="numeric" value="1"></label></div>
-    <div class="row2"><button class="btn go" id="ckGo" type="button">Aggiorna la dispensa</button></div>
-    <div class="msg" id="ckMsg"></div>
-  </div>
-</div>
 <div class="sheet" id="shAdd" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="addT">
     <div class="ph"><h3 id="addT">Nuova spesa</h3><button class="close" data-close aria-label="Chiudi">×</button></div>
@@ -525,7 +474,6 @@ function render(){
   if(view==='tab')drawTable();
   if(view==='spese')drawSpese();
   if(view==='cal')drawCal();
-  if(view==='ric')drawRic();
   const A=active();
   const urg=A.filter(i=>level(i).n<=3&&!(level(i).l==='w')).sort(byDate);
   const opn=A.filter(i=>i.opened).sort(byDate);
@@ -1310,140 +1258,16 @@ const srClear=()=>{gqIn.value='';gq='';route()};
 $('#gqX').onclick=()=>{srClear();gqIn.focus()};
 $('#srClose').onclick=srClear;
 
-/* ---------- ricette ---------- */
-let ric={per:'2',meal:new Date().getHours()<16?'pranzo':'cena',time:'normale',strict:false,note:''},ricList=[],ricTs=0,ricSaved=[],ricBusy=false,ricCooked={},cook=null;
-try{const s=JSON.parse(localStorage.getItem('dispRic')||'null');if(s&&typeof s==='object')ric={...ric,per:String(s.per||ric.per),time:s.time||ric.time,strict:!!s.strict,note:String(s.note||'')}}catch(e){}
-const ricStore=()=>{try{localStorage.setItem('dispRic',JSON.stringify({per:ric.per,time:ric.time,strict:ric.strict,note:ric.note}))}catch(e){}};
-const isFood=i=>i.category!=='detersivi e casa'&&!/non alimentare/i.test(String(i.notes||''))&&(i.category!=='bevande'||/succo|spremuta|latte/i.test(String(i.name||'')));
-function ricPantry(){
-  return active().filter(isFood).map(i=>{const dl=deadline(i);const o={id:i.id,nome:i.name};if(i.brand)o.marca=i.brand;if(i.format)o.formato=i.format;o.dove=(LN[i.location]||{}).n||'';if(+i.qty>1)o.confezioni=+i.qty;if(i.opened)o.aperto='ne resta '+(PORT[String(i.portion??1)]||'poco');if(dl){o.giorni=days(dl.d);o.tipo=dl.why==='tmc'?'preferibilmente entro':dl.why==='open'?'da finire dopo apertura':'scadenza'}if(isHome(i))o.fatto_in_casa=true;return o})
-    .filter(o=>!(o.giorni<0&&o.tipo!=='preferibilmente entro'))
-    .sort((a,b)=>(a.giorni??999)-(b.giorni??999));
-}
-function ricPrompt(list){
-  const meal=ric.meal==='qualsiasi'?'pranzo o cena':ric.meal,time=ric.time==='veloce'?'pronte in massimo 20 minuti':ric.time==='normale'?'pronte in massimo 45 minuti':'anche con preparazioni lunghe';
-  return `Sei un cuoco di casa italiano. Proponi 3 ricette diverse tra loro da preparare oggi per ${ric.per} ${ric.per==='1'?'persona':'persone'}, per ${meal}, ${time}.
-Usa i prodotti della dispensa qui sotto (JSON). "giorni" sono i giorni che mancano alla data (negativo = già passata); l'elenco è ordinato dal più urgente.
-Regole:
-- Priorità: usa i prodotti con giorni <= 3 e quelli aperti da finire. Ogni ricetta ne deve usare almeno uno, se ci sono; insieme le 3 ricette ne devono coprire il più possibile.
-- Non usare prodotti con tipo "scadenza" o "da finire dopo apertura" e giorni < 0. Quelli "preferibilmente entro" superati da poco si possono usare, segnalandolo nella nota.
-- Gli avanzi fatti in casa vanno solo riscaldati o riutilizzati, mai cucinati da zero.
-- Sale, pepe, olio, aceto, acqua e spezie comuni si danno per presenti: non metterli tra i mancanti.
-- ${ric.strict?'Non usare ingredienti che non sono in dispensa, a parte quelli dati per presenti: "mancano" deve essere vuoto.':'Puoi aggiungere al massimo 3 ingredienti comuni che non ci sono, elencandoli in "mancano".'}
-- Ricette casalinghe realistiche, con dosi coerenti con le persone e con le confezioni.${ric.note.trim()?'\n- Esigenze: '+ric.note.trim():''}
-Per ogni prodotto usato indica "id" (dall'elenco), la quantità in testo e "consumo": quanta parte di UNA confezione intera usi (1, 0.75, 0.5 o 0.25). Se il prodotto è aperto e lo finisci, metti quanto ne resta.
-Rispondi solo con JSON: {"ricette":[{"titolo":"","descrizione":"una frase","tempo":30,"difficolta":"facile","usa":[{"id":"","quantita":"200 g","consumo":0.5}],"mancano":[],"passi":["",""],"nota":"quali prodotti in scadenza usa"}]}
-Dispensa:
-${JSON.stringify(list)}`;
-}
-const fr=v=>{v=+v;return v>=.875?1:v>=.625?.75:v>=.375?.5:v>0?.25:0};
-function ricClean(arr){
-  return (Array.isArray(arr)?arr:[]).slice(0,4).map(r=>({
-    id:uid(),titolo:String(r.titolo||'Ricetta').slice(0,90),descrizione:String(r.descrizione||'').slice(0,240),tempo:Math.max(0,Math.round(+r.tempo||0)),difficolta:String(r.difficolta||'').slice(0,20),
-    usa:(Array.isArray(r.usa)?r.usa:[]).filter(u=>u&&items.some(i=>i.id===u.id)).slice(0,14).map(u=>({id:String(u.id),nome:(items.find(i=>i.id===u.id)||{}).name||'',quantita:String(u.quantita||'').slice(0,40),consumo:fr(u.consumo)||.25})),
-    mancano:(Array.isArray(r.mancano)?r.mancano:[]).map(x=>String(x).slice(0,60)).filter(Boolean).slice(0,6),
-    passi:(Array.isArray(r.passi)?r.passi:[]).map(x=>String(x).slice(0,500)).filter(Boolean).slice(0,14),
-    nota:String(r.nota||'').slice(0,300),per:ric.per
-  })).filter(r=>r.passi.length);
-}
-function ricMsg(t,err,busy){const m=$('#ricMsg');m.className='msg'+(err?' err':'');m.innerHTML=(busy?'<span class="spin"></span>':'')+esc(t)}
-function ricCard(r,saved){
-  const uses=r.usa.map(u=>{const it=items.find(i=>i.id===u.id),live=it&&it.status!=='consumed'&&it.status!=='discarded';const L=live?level(it):null;return `<span class="tag ${live?(L.n<=3?'tx':L.n<=7?'tw':''):'gone'}" title="${esc(live?L.t:'non più in dispensa')}">${esc(u.nome||(it&&it.name)||'')}${u.quantita?' · '+esc(u.quantita):''}</span>`}).join('');
-  const done=ricCooked[r.id];
-  return `<article class="rc${done?' done':''}">
-<h3>${esc(r.titolo)}</h3>${r.descrizione?`<p class="rd">${esc(r.descrizione)}</p>`:''}
-<div class="meta">${r.tempo?`<span class="tag">${r.tempo} min</span>`:''}${r.difficolta?`<span class="tag">${esc(r.difficolta)}</span>`:''}<span class="tag">per ${esc(r.per||ric.per)}</span>${done?'<span class="tag">cucinata ✓</span>':''}</div>
-${uses?`<div class="lbx">Dalla dispensa</div><div class="meta">${uses}</div>`:''}
-${r.mancano.length?`<div class="lbx">Da comprare</div><div class="meta">${r.mancano.map(m=>`<span class="tag">${esc(m)}</span>`).join('')}<button class="link" data-rl="${esc(r.id)}" type="button">Metti in lista</button></div>`:''}
-${r.nota?`<p class="rnote">${esc(r.nota)}</p>`:''}
-<details><summary>Procedimento</summary><ol>${r.passi.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></details>
-<div class="row2"><button class="btn go" data-rcook="${esc(r.id)}" type="button">Ho cucinato questa</button>${saved?`<button class="btn" data-rdel="${esc(r.id)}" type="button">Elimina</button>`:`<button class="btn" data-rsave="${esc(r.id)}" type="button"${ricSaved.some(x=>x.titolo===r.titolo)?' disabled':''}>${ricSaved.some(x=>x.titolo===r.titolo)?'Salvata':'Salva'}</button>`}</div>
-</article>`;
-}
-function drawRic(){
-  if(view!=='ric')return;
-  $('#ricPer').value=ric.per;$('#ricMeal').value=ric.meal;$('#ricTime').value=ric.time;$('#ricStrict').checked=ric.strict;if(document.activeElement!==$('#ricNote'))$('#ricNote').value=ric.note;
-  $('#ricList').innerHTML=ricList.length?ricList.map(r=>ricCard(r,false)).join(''):`<div class="empty">${ready?'Tocca "Proponi ricette": Claude guarda cosa c\u2019è in casa e parte da quello che scade prima.':'Carico la dispensa…'}</div>`;
-  if(ricList.length&&ricTs&&!ricBusy&&!$('#ricMsg').textContent)ricMsg('Proposte del '+new Date(ricTs).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.');
-  $('#ricSavedBox').hidden=!ricSaved.length;$('#ricSavedN').textContent=ricSaved.length?ricSaved.length+'':'';
-  $('#ricSaved').innerHTML=ricSaved.slice().sort((a,b)=>(b.savedTs||0)-(a.savedTs||0)).map(r=>ricCard(r,true)).join('');
-}
-['ricPer','ricMeal','ricTime'].forEach(k=>$('#'+k).addEventListener('change',e=>{ric[k==='ricPer'?'per':k==='ricMeal'?'meal':'time']=e.target.value;ricStore()}));
-$('#ricStrict').addEventListener('change',e=>{ric.strict=e.target.checked;ricStore()});
-$('#ricNote').addEventListener('input',e=>{ric.note=e.target.value;ricStore()});
-$('#ricGo').onclick=async()=>{
-  if(ricBusy)return;if(!ready){ricMsg('Attendi che la dispensa sia caricata.',true);return}
-  const list=ricPantry();if(!list.length){ricMsg('In dispensa non ci sono alimenti da usare.',true);return}
-  ricBusy=true;$('#ricGo').disabled=true;ricMsg('Claude sta guardando la dispensa…',false,true);
-  try{
-    const sample=await claude.use('sample');
-    if(!sample){ricMsg('Le ricette non sono disponibili: controlla la chiave API di Claude nella configurazione di Cambusa.',true);return}
-    const out=await sample.json(ricPrompt(list),{modelTier:'default'});
-    const rs=ricClean(out&&out.ricette);
-    if(!rs.length){ricMsg('Non sono arrivate ricette valide. Riprova.',true);return}
-    ricList=rs;ricTs=Date.now();ricCooked={};ricMsg('');drawRic();
-    if(db)db.doc('config/lastRecipes').set({ts:ricTs,list:rs}).catch(()=>{});
-  }catch(e){ricMsg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: senza il permesso non posso proporre ricette.':aiErr(e,'Non sono riuscito a preparare le ricette. Riprova.'),true)}
-  finally{ricBusy=false;$('#ricGo').disabled=false}
-};
+/* messaggio d'errore di Claude: il motivo dato dal server, se c'è */
 const aiErr=(e,t)=>e&&e.srv?e.message:e&&e.net?'Collegamento con casa perso: riprova sul Wi-Fi di casa.':t;
-const ricFind=id=>ricList.find(r=>r.id===id)||ricSaved.find(r=>r.id===id);
-const CKO=[['1','Una confezione intera'],['0.75','¾ di confezione'],['0.5','Metà confezione'],['0.25','Un quarto'],['0','Non usato']];
-function openCook(r){
-  const rows=r.usa.map(u=>{const it=items.find(i=>i.id===u.id);if(!it||it.status==='consumed'||it.status==='discarded')return null;const left=it.opened?+(it.portion??1):1;const def=Math.min(u.consumo,left);
-    const opts=CKO.filter(([v])=>+v<=left||v==='0').map(([v,t])=>[v,+v===left&&+v>0?(it.opened?'Tutto quello rimasto ('+(PORT[String(left)]||'')+')':t+(+it.qty>1?' (una delle '+it.qty+')':'')):t]);
-    return{it,def,opts}}).filter(Boolean);
-  cook={r,rows};
-  $('#ckT').textContent='Hai cucinato: '+r.titolo;
-  $('#ckRows').innerHTML=rows.length?rows.map((x,k)=>`<div class="ckr"><b>${esc(x.it.name)}</b><small>${esc([x.it.brand,x.it.format,x.it.opened?'aperto, ne resta '+(PORT[String(x.it.portion??1)]||''):(+x.it.qty>1?x.it.qty+' confezioni':'')].filter(Boolean).join(' · '))}</small><select class="fld" data-ck="${k}">${x.opts.map(([v,t])=>`<option value="${v}"${Math.abs(+v-x.def)<.01?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`).join(''):'<div class="empty">I prodotti di questa ricetta non sono più in dispensa.</div>';
-  $('#ckLeft').checked=false;$('#ckLeftBox').hidden=true;$('#ckLeftN').value='1';$('#ckMsg').textContent='';$('#ckGo').disabled=false;
-  openSheet('#shCook');
-}
-$('#ckLeft').addEventListener('change',e=>$('#ckLeftBox').hidden=!e.target.checked);
-function useItem(it,f){
-  const t=ymd(today()),now=Date.now(),left=it.opened?+(it.portion??1):1,nl=Math.round((left-f)*4)/4;
-  if(+it.qty>1&&!it.opened){
-    const rest={...it,qty:+it.qty-1};
-    return nl<=0?{puts:[rest,{...it,id:uid(),qty:1,status:'consumed',doneAt:t,doneTs:now}],news:1,fin:false}:{puts:[rest,{...it,id:uid(),qty:1,opened:true,openedAt:t,portion:nl}],news:1,fin:false};
-  }
-  return nl<=0?{puts:[{...it,status:'consumed',doneAt:t,doneTs:now}],news:0,fin:true}:{puts:[{...it,opened:true,openedAt:it.opened&&parse(it.openedAt)?it.openedAt:t,portion:nl}],news:0,fin:false};
-}
-$('#ckGo').onclick=async()=>{
-  if(!cook||!ready)return;$('#ckGo').disabled=true;$('#ckMsg').className='msg';$('#ckMsg').innerHTML='<span class="spin"></span>Aggiorno…';
-  const backs=[],created=[],lids=[];let n=0;
-  try{
-    for(const [k,x] of cook.rows.entries()){
-      const f=+($('[data-ck="'+k+'"]')||{}).value||0;if(f<=0)continue;
-      const it=items.find(i=>i.id===x.it.id);if(!it)continue;
-      backs.push({...it});const res=useItem(it,f);
-      for(const [j,d] of res.puts.entries()){await put(d);if(j>0||(res.news&&j===1))created.push(d.id)}
-      if(res.fin&&!active().some(a=>a.id!==it.id&&norm(a.name)===norm(it.name))){const lid=await addToList(it,'finito');if(lid)lids.push(lid)}
-      n++;
-    }
-    if($('#ckLeft').checked){
-      const p=Math.max(1,Math.min(20,Math.round(+$('#ckLeftN').value||1)));const lo={id:uid(),name:'Avanzi: '+cook.r.titolo,brand:'Fatto in casa',homemade:true,format:p+(p===1?' porzione':' porzioni'),qty:1,price:null,purchaseDate:'',category:'altro',location:'frigo',expiry:ymd(addDays(today(),3)),dateType:'scadenza',estimated:true,afterOpen:0,opened:false,openedAt:'',portion:1,status:'active',notes:'Cucinato il '+ymd(today())+'. Cibo cotto in frigo: consumare entro 2-3 giorni.',addedAt:ymd(today()),addedTs:Date.now()};
-      await put(lo);created.push(lo.id);
-    }
-    ricCooked[cook.r.id]=1;closeSheets();drawRic();
-    toast(n?`Dispensa aggiornata: ${n} ${n===1?'prodotto':'prodotti'}${lids.length?', '+lids.length+' in lista':''}`:'Avanzi salvati in frigo',async()=>{for(const b of backs)await put(b);for(const id of created)await del(id);for(const l of lids)await db.doc('shopping/'+l).delete()});
-  }catch(e){$('#ckMsg').className='msg err';$('#ckMsg').textContent='Aggiornamento non completo. Controlla la dispensa.';$('#ckGo').disabled=false}
-};
-$('#vRic').addEventListener('click',async e=>{
-  const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.rcook){const r=ricFind(t.dataset.rcook);if(r)openCook(r);return}
-  if(t.dataset.rl){const r=ricFind(t.dataset.rl);if(!r)return;const ids=[];for(const m of r.mancano){const id=await addToList(m,'ricetta');if(id)ids.push(id)}toast(ids.length?ids.length+(ids.length===1?' ingrediente in lista':' ingredienti in lista'):'Già tutti nella lista',ids.length?async()=>{for(const id of ids)await db.doc('shopping/'+id).delete()}:null);return}
-  if(t.dataset.rsave){const r=ricFind(t.dataset.rsave);if(!r||!db)return;const d={...r,id:uid(),savedTs:Date.now()};t.disabled=true;try{await db.doc('recipes/'+d.id).set(d);toast('Ricetta salvata',async()=>db.doc('recipes/'+d.id).delete())}catch(err){t.disabled=false;toast('Non riesco a salvare')}return}
-  if(t.dataset.rdel){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tocca di nuovo';return}const r=ricSaved.find(x=>x.id===t.dataset.rdel);if(!r)return;try{await db.doc('recipes/'+r.id).delete();toast('Ricetta eliminata',async()=>db.doc('recipes/'+r.id).set(r))}catch(err){toast('Non riuscito')}}
-});
 
 function route(){
-  view=location.hash==='#ricette'?'ric':location.hash==='#tabella'?'tab':location.hash==='#spese'?'spese':location.hash==='#lista'?'lista':location.hash==='#calendario'?'cal':'dash';
-  $('#vDash').hidden=view!=='dash';$('#vRic').hidden=view!=='ric';$('#vaRic').setAttribute('aria-current',view==='ric'?'page':'false');$('#vTab').hidden=view!=='tab';$('#vSpese').hidden=view!=='spese';$('#vLista').hidden=view!=='lista';$('#vCal').hidden=view!=='cal';$('#vaCal').setAttribute('aria-current',view==='cal'?'page':'false');$('#vaLi').setAttribute('aria-current',view==='lista'?'page':'false');
+  view=location.hash==='#tabella'?'tab':location.hash==='#spese'?'spese':location.hash==='#lista'?'lista':location.hash==='#calendario'?'cal':'dash';
+  $('#vDash').hidden=view!=='dash';$('#vTab').hidden=view!=='tab';$('#vSpese').hidden=view!=='spese';$('#vLista').hidden=view!=='lista';$('#vCal').hidden=view!=='cal';$('#vaCal').setAttribute('aria-current',view==='cal'?'page':'false');$('#vaLi').setAttribute('aria-current',view==='lista'?'page':'false');
   $('#vaDash').setAttribute('aria-current',view==='dash'?'page':'false');$('#vaTab').setAttribute('aria-current',view==='tab'?'page':'false');$('#vaSp').setAttribute('aria-current',view==='spese'?'page':'false');
   if(view==='spese')drawSpese();
   if(view==='lista')drawList();
   if(view==='cal')drawCal();
-  if(view==='ric')drawRic();
   if(view==='tab'){drawTable();loadX().catch(()=>{})}
   if(gq.trim())drawSearch();else{$('#vSearch').hidden=true;$('#gqX').hidden=true}
 }
@@ -1476,8 +1300,6 @@ render();
     const applyCF=s=>{const v=s&&s.exists?s.data():null;CF=Array.isArray(v?.fields)?v.fields.filter(f=>f&&typeof f.k==='string'&&/^c_[a-z0-9_]+$/.test(f.k)).map(f=>({k:f.k,l:String(f.l||f.k).slice(0,40),t:TY[f.t]?f.t:'text'})):[];cfgReady=true;render()};
     db.collection('routines').onSnapshot(s=>{routines=s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}});rReady=true;render()},()=>{});
     db.collection('shopping').onSnapshot(s=>{shop=s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}});drawList()},()=>{});
-    db.collection('recipes').onSnapshot(s=>{ricSaved=s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}}).filter(r=>Array.isArray(r.passi)&&Array.isArray(r.usa));drawRic()},()=>{});
-    db.doc('config/lastRecipes').get().then(d=>{const v=d&&d.exists?d.data():null;if(v&&Array.isArray(v.list)&&!ricList.length){ricList=v.list.filter(r=>r&&Array.isArray(r.passi)&&Array.isArray(r.usa)).map(r=>({mancano:[],...r}));ricTs=+v.ts||0;drawRic()}}).catch(()=>{});
     db.collection('receipts').onSnapshot(s=>{receipts=s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}});render()},()=>{});
     const cref=db.doc('config/fields');
     if(typeof cref.onSnapshot==='function')cref.onSnapshot(applyCF,()=>{});else cref.get().then(applyCF).catch(()=>{});

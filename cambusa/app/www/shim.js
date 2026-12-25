@@ -87,7 +87,7 @@
     })
   };
 
-  /* ---------- Claude (foto, scontrini, ricette) tramite il server ---------- */
+  /* ---------- Claude (foto e scontrini) tramite il server ---------- */
   const toDataURL = b => new Promise((res, rej) => {
     if (typeof b === 'string') return res(b);
     const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b);
@@ -185,7 +185,7 @@
       try {
         const data = JSON.parse(await f.text());
         if (!data || typeof data.collections !== 'object') throw new Error('file di backup non riconosciuto');
-        if (!confirm('Sostituire TUTTI i dati di Cambusa (prodotti, lista della spesa, scontrini, ricette) con quelli del file "' + f.name + '"?\n\nPrima viene salvata una copia di sicurezza dei dati attuali.')) { b.style.display = 'none'; b.dataset.mode = ''; return; }
+        if (!confirm('Sostituire TUTTI i dati di Cambusa (prodotti, lista della spesa, scontrini) con quelli del file "' + f.name + '"?\n\nPrima viene salvata una copia di sicurezza dei dati attuali.')) { b.style.display = 'none'; b.dataset.mode = ''; return; }
         b.textContent = 'Ripristino in corso…';
         const r = await api('import', { method: 'POST', body: JSON.stringify(Object.assign({}, data, { replace: true })) });
         b.textContent = 'Ripristinati ' + r.importati + ' documenti. Ricarico…';

@@ -1,10 +1,10 @@
 configuration:
   anthropic_api_key:
     name: Chiave API di Claude
-    description: Serve per leggere foto e scontrini e per le ricette dall'app. La crei su console.anthropic.com.
+    description: Serve per leggere foto e scontrini dall'app. La crei su console.anthropic.com.
   model:
     name: Modello di Claude
-    description: Modello usato per foto, scontrini e ricette.
+    description: Modello usato per foto e scontrini.
   model_fast:
     name: Modello veloce
     description: Modello per le richieste leggere.
