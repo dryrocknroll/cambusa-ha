@@ -1,5 +1,10 @@
 # Novità
 
+## 0.2.5
+
+- Avviso quando il telefono non è collegato a casa: dice a che ora risalgono i dati e che le modifiche non vengono salvate.
+  Le modifiche fatte senza collegamento vengono rifiutate subito; al ritorno della rete la dispensa si aggiorna da sola.
+
 ## 0.2.4
 
 - Icone per tipo di prodotto (18, solo linea) nelle schede, nella ricerca, nelle abitudini e nell'app Spesa.

@@ -7,7 +7,15 @@
 
   async function api(p, opts = {}) {
     const o = { ...opts, headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } };
-    const r = await fetch(url(p), o);
+    const write = o.method && o.method !== 'GET';
+    if (write && !wasOnline) { flash(); throw new Error('Non collegato a casa: modifica non salvata') }
+    // fuori casa le richieste restano appese: dopo un po' si considerano perse (Claude ha bisogno di più tempo)
+    const ms = p === 'rev' ? 6000 : p === 'sample' || p === 'import' ? 0 : 20000;
+    const ac = new AbortController(), tm = ms ? setTimeout(() => ac.abort(), ms) : 0;
+    let r;
+    try { r = await fetch(url(p), { ...o, signal: ac.signal }) }
+    catch (e) { e.net = true; if (write) setTimeout(() => tick(), 0); throw e }
+    finally { clearTimeout(tm) }
     const t = await r.text();
     let j = null;
     try { j = t ? JSON.parse(t) : null } catch (e) { }
@@ -17,7 +25,7 @@
 
   /* ---------- database con aggiornamento in tempo (quasi) reale ---------- */
   const watchers = new Set();
-  let rev = null, timer = null, busy = false;
+  let rev = null, timer = null, busy = false, fails = 0, lastOk = null;
 
   const docSnap = (id, d) => d && !('exists' in d && d.exists === false)
     ? { id: d.id || id, exists: true, data: () => d.data, version: d.version }
@@ -39,14 +47,17 @@
     try {
       const r = await api('rev');
       if (force || r.rev !== rev) { rev = r.rev; await Promise.all([...watchers].map(load)) }
-      online(true);
-    } catch (e) { online(false) } finally { busy = false }
+      fails = 0; lastOk = new Date(); online(true);
+    } catch (e) { if (++fails > 1 || !navigator.onLine || !wasOnline) online(false, !!e.net) } finally { busy = false }
   }
   function schedule() {
     clearTimeout(timer);
     timer = setTimeout(async () => { await tick(); schedule() }, document.hidden ? 30000 : 2500);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); schedule() } });
+
+  window.addEventListener('offline', () => { fails = 2; online(false, true) });
+  window.addEventListener('online', () => tick());
 
   function watch(w) {
     watchers.add(w); load(w);
@@ -117,12 +128,30 @@
     return bar;
   }
   let wasOnline = true;
-  function online(ok) {
+  const oraDi = d => {
+    const h = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? 'delle ' + h : 'del ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ', ore ' + h;
+  };
+  function online(ok, net) {
     if (ok === wasOnline) return; wasOnline = ok;
     const b = ensureBar();
-    if (!ok) { b.textContent = 'Cambusa non risponde: controllo la connessione…'; b.style.display = 'flex' }
-    else if (b.dataset.mode !== 'import') b.style.display = 'none';
+    if (ok) { document.documentElement.classList.remove('cb-off'); if (b.dataset.mode !== 'import') b.style.display = 'none'; return }
+    if (b.dataset.mode === 'import') return;
+    document.documentElement.classList.add('cb-off');
+    b.setAttribute('role', 'status');
+    b.innerHTML = '<span style="flex:1 1 220px"><b></b><br><span></span></span>' +
+      '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#f4c430;color:#1b1a18;font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
+    b.querySelector('b').textContent = net ? 'Non sei collegato a casa' : 'Cambusa non risponde';
+    b.querySelector('span span').textContent = (lastOk ? 'Vedi la dispensa ' + oraDi(lastOk) + '. ' : '') + 'Le modifiche non vengono salvate finché non torna il collegamento.';
+    b.querySelector('button').onclick = () => { flash(); tick() };
+    b.style.display = 'flex';
   }
+  function flash() { // richiama l'attenzione sull'avviso quando si prova a salvare
+    if (bar && bar.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) bar.animate([{ background: '#b83224' }, { background: '#1b1a18' }], 900);
+  }
+  const st = document.createElement('style');
+  st.textContent = '.cb-off body{padding-bottom:130px}.cb-off .toast{bottom:128px}';
+  document.head.appendChild(st);
   async function offerImport() {
     let st; try { st = await api('status') } catch (e) { return }
     if (st.docs > 0) return;
