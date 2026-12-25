@@ -19,7 +19,7 @@
     const t = await r.text();
     let j = null;
     try { j = t ? JSON.parse(t) : null } catch (e) { }
-    if (!r.ok) throw new Error((j && j.error) || ('Errore ' + r.status));
+    if (!r.ok) { const e = new Error((j && j.error) || ('Errore ' + r.status)); if (j && j.error) e.srv = true; throw e }
     return j;
   }
 

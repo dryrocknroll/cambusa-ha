@@ -1,5 +1,11 @@
 # Novità
 
+## 0.2.6
+
+- Ricette, foto e scontrini: le risposte di Claude non vengono più tagliate a metà (il limite era troppo basso per i modelli recenti).
+- Se qualcosa non va, l'app mostra il motivo vero: credito finito, chiave non valida, modello non disponibile.
+- Ricette: i prodotti già scaduti non vengono più proposti come ingredienti.
+
 ## 0.2.5
 
 - Avviso quando il telefono non è collegato a casa: dice a che ora risalgono i dati e che le modifiche non vengono salvate.

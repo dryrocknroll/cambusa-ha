@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.5"
+VERSION = "0.2.6"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -484,7 +484,7 @@ class AIError(Exception):
     pass
 
 
-def ask_claude(opt, prompt, images=None, tier="default", max_tokens=4096):
+def ask_claude(opt, prompt, images=None, tier="default", max_tokens=32000):
     key = (opt.get("anthropic_api_key") or "").strip()
     if not key:
         raise AIError("Chiave API di Claude non impostata: aggiungila nella configurazione di Cambusa in Home Assistant.")
@@ -501,25 +501,52 @@ def ask_claude(opt, prompt, images=None, tier="default", max_tokens=4096):
         "max_tokens": max_tokens,
         "system": "Rispondi esclusivamente con JSON valido, senza testo prima o dopo e senza blocchi di codice.",
         "messages": [{"role": "user", "content": content}],
+        # I modelli recenti ragionano prima di rispondere e il ragionamento conta in max_tokens:
+        # limite ampio e ragionamento breve, così la risposta non viene tagliata e costa poco.
+        "output_config": {"effort": "medium" if images else "low"},
     }
-    req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
-        data=json.dumps(body).encode(),
-        headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=180) as r:
-            out = json.load(r)
-    except urllib.error.HTTPError as e:
-        detail = ""
+    out = None
+    while out is None:
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=json.dumps(body).encode(),
+            headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+            method="POST",
+        )
         try:
-            detail = json.load(e).get("error", {}).get("message", "")
-        except Exception:
-            pass
-        raise AIError(f"Claude ha risposto con errore {e.code}: {detail}".strip(": "))
-    except Exception as e:
-        raise AIError(f"Non riesco a raggiungere Claude: {e}")
+            with urllib.request.urlopen(req, timeout=300) as r:
+                out = json.load(r)
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = json.load(e).get("error", {}).get("message", "")
+            except Exception:
+                pass
+            low = detail.lower()
+            if e.code == 400 and "output_config" in body and ("effort" in low or "output_config" in low):
+                body.pop("output_config")  # modello che non prevede l'impostazione
+                continue
+            if e.code == 400 and "max_tokens" in low and body["max_tokens"] > 8000:
+                body["max_tokens"] = 8000  # modello con un limite più basso
+                continue
+            log(f"Claude errore {e.code}: {detail}")
+            if "credit balance" in low:
+                raise AIError("Credito API di Claude esaurito: ricaricalo su platform.claude.com, alla voce Billing.")
+            if e.code == 401:
+                raise AIError("Chiave API di Claude non valida: controllala nella configurazione di Cambusa.")
+            if e.code == 404:
+                raise AIError(f"Il modello {model} non è disponibile: controllalo nella configurazione di Cambusa.")
+            if e.code in (429, 529):
+                raise AIError("Claude è occupato o hai raggiunto un limite: riprova tra un minuto.")
+            raise AIError(f"Claude ha risposto con errore {e.code}: {detail}".strip(": "))
+        except Exception as e:
+            log("Claude non raggiungibile:", repr(e))
+            raise AIError(f"Non riesco a raggiungere Claude: {e}")
+    if out.get("stop_reason") == "max_tokens":
+        log("Risposta di Claude tagliata per lunghezza")
+        raise AIError("La risposta di Claude era troppo lunga ed è stata tagliata: riprova.")
+    if out.get("stop_reason") == "refusal":
+        raise AIError("Claude non ha voluto rispondere a questa richiesta.")
     return "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text")
 
 

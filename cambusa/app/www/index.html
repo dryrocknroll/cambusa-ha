@@ -648,7 +648,7 @@ $('#read').onclick=async()=>{
     msg(rows.length?`Trovati ${rows.length} prodotti. Controlla nomi e date, poi salva.`:'Non ho riconosciuto prodotti: prova una foto più vicina o aggiungi a mano.',!rows.length);
     files=[];$('#thumbs').innerHTML='';$('#file').value='';
   }catch(e){
-    msg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: senza il permesso puoi comunque aggiungere a mano.':'Non sono riuscito a leggere le foto. Riprova o aggiungi a mano.',true);
+    msg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: senza il permesso puoi comunque aggiungere a mano.':aiErr(e,'Non sono riuscito a leggere le foto. Riprova o aggiungi a mano.'),true);
   }finally{reading=false;$('#read').disabled=!files.length}
 };
 $('#saveAll').onclick=async()=>{
@@ -791,7 +791,7 @@ $('#rcRead').onclick=async()=>{
     rmsg(lines.length?`Lette ${lines.length} righe${rc.shop?' · '+rc.shop:''}. ${nA?nA+(nA===1?' prodotto ha':' prodotti hanno')+' bisogno di te.':'Controlla e salva.'}`:'Non riesco a leggere lo scontrino: prova una foto più dritta e vicina.',!lines.length);
     rcFiles=[];$('#rcThumbs').innerHTML='';$('#rcFile').value='';
   }catch(e){
-    rmsg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: puoi inserire i prezzi dalla scheda di ogni prodotto.':'Non sono riuscito a leggere lo scontrino. Riprova.',true);
+    rmsg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: puoi inserire i prezzi dalla scheda di ogni prodotto.':aiErr(e,'Non sono riuscito a leggere lo scontrino. Riprova.'),true);
   }finally{rcBusy=false;$('#rcRead').disabled=!rcFiles.length}
 };
 function drawRc(){
@@ -902,7 +902,7 @@ $('#dnFile').onchange=async e=>{
     if(out?.certo===true&&ids.length===1){await dnDo(ids[0]);return}
     m.textContent=ids.length?(out?.certo&&ids.length===1?'Trovato. Conferma con un tocco:':'Quale di questi è?')+(out?.visto?' ('+String(out.visto).slice(0,60)+')':''):'Non lo trovo in dispensa'+(out?.visto?': sembra '+String(out.visto).slice(0,60):'')+'. Puoi segnarlo a mano dalla sua scheda.';
     $('#dnOut').innerHTML=ids.map((it,k)=>`<button class="card ic" data-dn="${k}">${ICONE.di(it)}<div><div class="n">${esc(it.name)}</div><div class="sub">${esc([it.brand,it.format,LN[it.location]?.n,+it.qty>1?'× '+it.qty:''].filter(Boolean).join(' · '))}</div></div><span class="pill ${dnMode==='consumed'?'ok':'x'}">${dnMode==='consumed'?'Segna finito':'Segna buttato'}</span></button>`).join('');
-  }catch(err){m.className='msg err';m.textContent=err&&err.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':'Non sono riuscito a riconoscerla. Riprova con più luce.'}
+  }catch(err){m.className='msg err';m.textContent=err&&err.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':aiErr(err,'Non sono riuscito a riconoscerla. Riprova con più luce.')}
   finally{dnBusy=false;$('#dnFile').value=''}
 };
 async function dnDo(it0){
@@ -1317,6 +1317,7 @@ const ricStore=()=>{try{localStorage.setItem('dispRic',JSON.stringify({per:ric.p
 const isFood=i=>i.category!=='detersivi e casa'&&!/non alimentare/i.test(String(i.notes||''))&&(i.category!=='bevande'||/succo|spremuta|latte/i.test(String(i.name||'')));
 function ricPantry(){
   return active().filter(isFood).map(i=>{const dl=deadline(i);const o={id:i.id,nome:i.name};if(i.brand)o.marca=i.brand;if(i.format)o.formato=i.format;o.dove=(LN[i.location]||{}).n||'';if(+i.qty>1)o.confezioni=+i.qty;if(i.opened)o.aperto='ne resta '+(PORT[String(i.portion??1)]||'poco');if(dl){o.giorni=days(dl.d);o.tipo=dl.why==='tmc'?'preferibilmente entro':dl.why==='open'?'da finire dopo apertura':'scadenza'}if(isHome(i))o.fatto_in_casa=true;return o})
+    .filter(o=>!(o.giorni<0&&o.tipo!=='preferibilmente entro'))
     .sort((a,b)=>(a.giorni??999)-(b.giorni??999));
 }
 function ricPrompt(list){
@@ -1382,9 +1383,10 @@ $('#ricGo').onclick=async()=>{
     if(!rs.length){ricMsg('Non sono arrivate ricette valide. Riprova.',true);return}
     ricList=rs;ricTs=Date.now();ricCooked={};ricMsg('');drawRic();
     if(db)db.doc('config/lastRecipes').set({ts:ricTs,list:rs}).catch(()=>{});
-  }catch(e){ricMsg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: senza il permesso non posso proporre ricette.':'Non sono riuscito a preparare le ricette. Riprova.',true)}
+  }catch(e){ricMsg(e&&e.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':e&&e.code==='not_granted'?'Permesso negato: senza il permesso non posso proporre ricette.':aiErr(e,'Non sono riuscito a preparare le ricette. Riprova.'),true)}
   finally{ricBusy=false;$('#ricGo').disabled=false}
 };
+const aiErr=(e,t)=>e&&e.srv?e.message:e&&e.net?'Collegamento con casa perso: riprova sul Wi-Fi di casa.':t;
 const ricFind=id=>ricList.find(r=>r.id===id)||ricSaved.find(r=>r.id===id);
 const CKO=[['1','Una confezione intera'],['0.75','¾ di confezione'],['0.5','Metà confezione'],['0.25','Un quarto'],['0','Non usato']];
 function openCook(r){
