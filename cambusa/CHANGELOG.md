@@ -1,5 +1,12 @@
 # Novità
 
+## 0.2.3
+
+- Due nuove posizioni per gli alcolici: **Cantinetta casa** e **Cantinetta cantina**, nei filtri, nelle schede,
+  nella Tabella, nella lettura delle foto e nel connettore MCP.
+- Una posizione sconosciuta ora compare con il suo nome, non più come "Dispensa salato".
+- Nuova spesa: il pulsante "Salva" non compare più quando non c'è niente da salvare.
+
 ## 0.2.2
 
 - App Spesa: ora si può installare come app anche dietro il login di Cloudflare Access

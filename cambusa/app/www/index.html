@@ -327,6 +327,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 .btn.bad{color:var(--x);border-color:currentColor;background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row2[hidden]{display:none}
 .msg{font-size:15px;margin-top:10px;color:var(--mute)}
 .msg.err{color:var(--x)}
 .rows{display:grid;gap:10px;margin-top:8px}
@@ -463,8 +464,9 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 
 <script>
 {
-const LOC=[{id:'frigo',n:'Frigorifero',c:'#3d8fd1'},{id:'freezer',n:'Freezer',c:'#58b9dc'},{id:'dolce',n:'Dispensa dolce',c:'#e0779b'},{id:'salato',n:'Dispensa salato',c:'#d99a2b'},{id:'garage',n:'Dispensa garage',c:'#8a7a66'}];
+const LOC=[{id:'frigo',n:'Frigorifero',c:'#3d8fd1'},{id:'freezer',n:'Freezer',c:'#58b9dc'},{id:'dolce',n:'Dispensa dolce',c:'#e0779b'},{id:'salato',n:'Dispensa salato',c:'#d99a2b'},{id:'garage',n:'Dispensa garage',c:'#8a7a66'},{id:'cantinetta',n:'Cantinetta casa',c:'#9b2d4f'},{id:'cantina',n:'Cantinetta cantina',c:'#6b4a8f'}];
 const LN=Object.fromEntries(LOC.map(l=>[l.id,l]));
+const locOf=it=>LN[it.location]||{id:it.location,n:it.location||'Senza posizione',c:'#8a8a8a'};
 const AFTER={latticini:4,carne:2,pesce:1,salumi:4,frutta:5,verdura:4,pane:3,'pasta e riso':30,conserve:5,surgelati:1,dolci:7,bevande:4,condimenti:30,uova:7,altro:5};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -504,7 +506,7 @@ const active=()=>items.filter(i=>i.status!=='consumed'&&i.status!=='discarded');
 const byDate=(a,b)=>level(a).n-level(b).n||String(a.name).localeCompare(String(b.name));
 
 function card(it){
-  const L=level(it),loc=LN[it.location]||LOC[3];
+  const L=level(it),loc=locOf(it);
   const sub=[it.brand,it.format,(+it.qty>1?'× '+it.qty:''),(money(it.price)!==null?eur(it.price):'')].filter(Boolean).map(esc).join(' · ');
   return `<button class="card" data-id="${esc(it.id)}"><div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
 }
@@ -608,7 +610,7 @@ Per ciascuno indica:
 - tipo_data: "scadenza" per "da consumarsi entro", "tmc" per "da consumarsi preferibilmente entro" (usa "tmc" anche se non sai)
 - scadenza_stimata: solo se la data non è leggibile, una stima prudente AAAA-MM-GG da oggi per un prodotto appena comprato, conservato nella posizione indicata (in freezer considera la durata in congelatore); altrimenti null
 - giorni_dopo_apertura: giorni tipici entro cui consumarlo una volta aperto (intero)
-- posizione: dove conservarlo, una tra frigo, freezer, dolce (dispensa dolce: biscotti, merendine, caffè, zucchero, marmellate), salato (dispensa salato: pasta, riso, scatolame, sughi chiusi, snack salati), garage (scorte a lunga conservazione, acqua e bevande in quantità)
+- posizione: dove conservarlo, una tra frigo, freezer, dolce (dispensa dolce: biscotti, merendine, caffè, zucchero, marmellate), salato (dispensa salato: pasta, riso, scatolame, sughi chiusi, snack salati), garage (scorte a lunga conservazione, acqua e bevande analcoliche in quantità), cantinetta (vino, birra, liquori e altri alcolici)
 Rispondi solo con JSON nella forma {"prodotti":[{"nome":"...","marca":null,"formato":null,"quantita":1,"categoria":"...","scadenza":null,"tipo_data":"tmc","scadenza_stimata":"AAAA-MM-GG","giorni_dopo_apertura":3,"posizione":"frigo"}]}. Se non vedi prodotti rispondi {"prodotti":[]}.`;
 }
 let reading=false;
@@ -1280,7 +1282,7 @@ function drawSearch(){
   const S=shop.filter(s=>srMatch(norm(s.name+' '+(s.note||'')),terms));
   const tot=A.length+H.length+S.length;
   $('#srT').textContent=tot?`${tot} risultat${tot===1?'o':'i'} per "${gq.trim()}"`:`Nessun risultato per "${gq.trim()}"`;
-  const byLoc={};A.forEach(i=>{const k=(LN[i.location]||LOC[3]).n;(byLoc[k]=byLoc[k]||[]).push(i)});
+  const byLoc={};A.forEach(i=>{const k=locOf(i).n;(byLoc[k]=byLoc[k]||[]).push(i)});
   const sumQ=A.reduce((s,i)=>s+(+i.qty||1),0);
   let h='';
   if(A.length)h+=`<div class="calsub">In casa: ${A.length} prodott${A.length===1?'o':'i'}${sumQ!==A.length?', '+sumQ+' confezioni':''}${Object.keys(byLoc).length>1?' · '+Object.entries(byLoc).map(([k,v])=>esc(k)+' '+v.length).join(', '):''}</div><div class="list two">${A.map(card).join('')}</div>`;

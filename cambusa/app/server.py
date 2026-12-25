@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -545,7 +545,7 @@ def parse_json_text(t):
 # --------------------------------------------------------------------------
 MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MCP_INSTRUCTIONS = (
-    "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, salato, garage) con scadenze, "
+    "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, salato, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
     "lista della spesa, abitudini giornaliere, scontrini e ricette. Per le domande veloci usa cambusa_riepilogo "
     "e cambusa_cerca; per consumare o buttare usa cambusa_consuma; per la lista usa cambusa_lista_spesa; "
     "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
@@ -570,7 +570,8 @@ TOOLS = [
          "porzione rimasta, posizione e scadenza.",
          {
              "testo": {"type": "string", "description": "Parole da cercare, es. 'latte' o 'polpa mutti'"},
-             "posizione": {"type": "string", "enum": ["frigo", "freezer", "dolce", "salato", "garage"]},
+             "posizione": {"type": "string", "enum": ["frigo", "freezer", "dolce", "salato", "garage", "cantinetta", "cantina"],
+                           "description": "cantinetta = Cantinetta casa; cantina = Cantinetta cantina (giù in cantina)"},
              "categoria": {"type": "string"},
              "stato": {"type": "string", "enum": ["active", "consumed", "discarded", "tutti"],
                        "description": "Predefinito: active"},
