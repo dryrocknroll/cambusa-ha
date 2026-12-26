@@ -1,5 +1,13 @@
 # Novità
 
+## 0.3.0
+
+- Casa: in cima alla Dispensa c'è il prospetto della cucina, con garage e cantina. Mostra dove sono i prodotti e colora quelli da consumare.
+- Tocca uno spazio per aprirlo: ogni prodotto è un oggetto in rilievo sul ripiano, con nome, scadenza e categoria.
+- Vini, birre e liquori possono avere l'etichetta vera: si aggiunge dalla scheda della bottiglia, ritagliando una foto, o caricando un file di etichette. Non usa credito API.
+- Tre nuove posizioni: Pasta e riso, Farine e torte, Acqua latte e bevande.
+- Le etichette sono comprese nel backup; ripristinare un backup più vecchio non le cancella.
+
 ## 0.2.7
 
 - Tolta la sezione Ricette: Cambusa non usa più credito API per proporle.

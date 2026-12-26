@@ -6,6 +6,7 @@
 <title>Cambusa</title>
 <script src="spesa/icone.js"></script>
 <script src="shim.js"></script>
+<script src="casa.js"></script>
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,6 +103,53 @@ section{padding:22px 0 6px}
   </div>
 
   <div id="vDash">
+<style>
+#casa{display:flex;flex-direction:column;gap:18px}
+#casa.largo{flex-direction:row;gap:36px;align-items:flex-start}
+#casa svg{display:block;font-family:inherit}
+.cuc{position:relative;flex:none}
+.zona{position:absolute;border:0;background:transparent;padding:0;border-radius:3px}
+.zona:hover,.rkb:hover{background:rgba(244,196,48,.22)}
+.rks{display:flex;gap:16px;flex:1}.largo .rks{flex-direction:column;gap:18px}
+.rk{flex:1}.rkh{display:flex;justify-content:space-between;margin-bottom:8px}.rkh span{color:var(--mute)}
+.rkb{border:0;background:transparent;padding:0;display:block}
+.zo,.zo body{overflow:hidden}
+.zoom{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.zoom[hidden],.zof[hidden]{display:none}
+.zoh{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(16px,calc((100% - 1000px)/2 + 16px))}
+.zoh h2{flex:1;outline:0}.zoh span{color:var(--mute);white-space:nowrap}
+.zob{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:28px;line-height:1;padding:0 0 4px}
+.zoc,.zof{max-width:1000px;margin:0 auto;padding:0 16px}
+.zoc h3{font-size:18px;font-weight:600;margin:24px 0 0}.zoc h3 span{color:var(--mute);font-weight:400}
+.zoc .empty{margin-top:20px}
+.rip{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));row-gap:14px;margin-top:12px}
+.og{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column}
+.ogv{position:relative;display:block;margin:0 -.5px;padding:12px 4px 0;background:linear-gradient(light-dark(#f7f4ee,#24201c),light-dark(#e6e0d5,#191613));border-bottom:9px solid light-dark(#c9a878,#6d5434);box-shadow:inset 0 -5px 6px -4px rgba(0,0,0,.35)}
+.ogv svg{display:block;width:100%;max-height:170px;font-family:inherit;overflow:visible}
+.vini .ogv svg{max-height:270px}
+.og:hover .ogv svg,.og:focus-visible .ogv svg{transform:translateY(-3px)}
+.ogq{position:absolute;top:8px;left:8px;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 9px;font-size:14px}
+.ogt{display:flex;flex-direction:column;gap:3px;padding:8px 8px 0 2px;font-size:14px;line-height:1.25}
+.ogn{font-weight:600;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ogm{color:var(--mute)}.ogd{font-weight:600}.ogd.x{color:var(--x)}.ogd.u{color:var(--u)}.ogd.w{color:var(--w)}.ogd.ok{color:var(--ok)}.ogd.no{color:var(--mute);font-weight:400}
+.ogc{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px}.ogc .ico{width:18px;height:18px}
+.fil{display:none}
+.zof{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:24px;color:var(--mute);font-size:15px}
+.zof span{flex:1 1 220px}.zof .link{display:inline-flex;align-items:center;cursor:pointer}
+.zof input,.etb input{position:absolute;opacity:0;width:1px;height:1px}
+.etb{display:flex;align-items:center;gap:12px}.etb img{max-width:96px;max-height:120px;border-radius:6px}.etb .btn{display:inline-flex;align-items:center;cursor:pointer}
+.etp{margin:12px 0 8px}
+.etc{position:relative;touch-action:none;width:fit-content;max-width:100%;overflow:hidden;border-radius:8px}.etc canvas{display:block;max-width:100%;max-height:56vh}
+.etr{position:absolute;border:2px solid var(--lemon);box-shadow:0 0 0 2000px rgba(0,0,0,.45)}
+.etr i{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--lemon);border:2px solid #1b1a18}
+.etr i:nth-child(1){left:-12px;top:-12px}.etr i:nth-child(2){right:-12px;top:-12px}.etr i:nth-child(3){left:-12px;bottom:-12px}.etr i:nth-child(4){right:-12px;bottom:-12px}
+@media(min-width:700px){.rip{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
+</style>
+  <section id="secC">
+    <div class="sh"><h2>Casa</h2><small>tocca uno spazio per aprirlo</small></div>
+    <div id="casa"></div>
+  </section>
+
   <section id="secU">
     <div class="sh"><h2>Da consumare subito</h2><small>scaduti e in scadenza entro 3 giorni</small></div>
     <div class="list two" id="listU"></div>
@@ -421,7 +469,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 
 <script>
 {
-const LOC=[{id:'frigo',n:'Frigorifero',c:'#3d8fd1'},{id:'freezer',n:'Freezer',c:'#58b9dc'},{id:'dolce',n:'Dispensa dolce',c:'#e0779b'},{id:'salato',n:'Dispensa salato',c:'#d99a2b'},{id:'garage',n:'Dispensa garage',c:'#8a7a66'},{id:'cantinetta',n:'Cantinetta casa',c:'#9b2d4f'},{id:'cantina',n:'Cantinetta cantina',c:'#6b4a8f'}];
+const LOC=[{id:'frigo',n:'Frigorifero',c:'#3d8fd1'},{id:'freezer',n:'Freezer',c:'#58b9dc'},{id:'dolce',n:'Dispensa dolce',c:'#e0779b'},{id:'salato',n:'Dispensa salato',c:'#d99a2b'},{id:'pasta',n:'Pasta e riso',c:'#c2703a'},{id:'farine',n:'Farine e torte',c:'#a89468'},{id:'bevande',n:'Acqua, latte, bevande',c:'#3f9a94'},{id:'garage',n:'Dispensa garage',c:'#8a7a66'},{id:'cantinetta',n:'Cantinetta casa',c:'#9b2d4f'},{id:'cantina',n:'Cantinetta cantina',c:'#6b4a8f'}];
 const LN=Object.fromEntries(LOC.map(l=>[l.id,l]));
 const locOf=it=>LN[it.location]||{id:it.location,n:it.location||'Senza posizione',c:'#8a8a8a'};
 const AFTER={latticini:4,carne:2,pesce:1,salumi:4,frutta:5,verdura:4,pane:3,'pasta e riso':30,conserve:5,surgelati:1,dolci:7,bevande:4,condimenti:30,uova:7,altro:5};
@@ -468,12 +516,14 @@ function card(it){
   return `<button class="card ic" data-id="${esc(it.id)}">${ICONE.di(it)}<div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
 }
 
+window.CB={active,level,LN,PORT,openItem:i=>openItem(i),drawItem:()=>drawItem(),toast:(...a)=>toast(...a),isHome:i=>isHome(i),get db(){return db},get cur(){return cur}}; // usato da casa.js
 function render(){
   drawRoutines();applyRoutines();drawList();
   if(gq.trim())drawSearch();
   if(view==='tab')drawTable();
   if(view==='spese')drawSpese();
   if(view==='cal')drawCal();
+  CASA.draw();
   const A=active();
   const urg=A.filter(i=>level(i).n<=3&&!(level(i).l==='w')).sort(byDate);
   const opn=A.filter(i=>i.opened).sort(byDate);
@@ -570,7 +620,7 @@ Per ciascuno indica:
 - tipo_data: "scadenza" per "da consumarsi entro", "tmc" per "da consumarsi preferibilmente entro" (usa "tmc" anche se non sai)
 - scadenza_stimata: solo se la data non è leggibile, una stima prudente AAAA-MM-GG da oggi per un prodotto appena comprato, conservato nella posizione indicata (in freezer considera la durata in congelatore); altrimenti null
 - giorni_dopo_apertura: giorni tipici entro cui consumarlo una volta aperto (intero)
-- posizione: dove conservarlo, una tra frigo, freezer, dolce (dispensa dolce: biscotti, merendine, caffè, zucchero, marmellate), salato (dispensa salato: pasta, riso, scatolame, sughi chiusi, snack salati), garage (scorte a lunga conservazione, acqua e bevande analcoliche in quantità), cantinetta (vino, birra, liquori e altri alcolici)
+- posizione: dove conservarlo, una tra frigo, freezer, dolce (dispensa dolce: biscotti, merendine, caffè, zucchero, marmellate), salato (dispensa salato: scatolame, sughi chiusi, olio, sale, pane confezionato, snack salati), pasta (pasta secca e riso), farine (farina, lievito, preparati per torte), bevande (acqua, latte a lunga conservazione, bibite e succhi di uso quotidiano), garage (scorte a lunga conservazione, acqua e bevande analcoliche in quantità), cantinetta (vino, birra, liquori e altri alcolici)
 Rispondi solo con JSON nella forma {"prodotti":[{"nome":"...","marca":null,"formato":null,"quantita":1,"categoria":"...","scadenza":null,"tipo_data":"tmc","scadenza_stimata":"AAAA-MM-GG","giorni_dopo_apertura":3,"posizione":"frigo"}]}. Se non vedi prodotti rispondi {"prodotti":[]}.`;
 }
 let reading=false;
@@ -622,6 +672,7 @@ function drawItem(){
   <div class="f" style="margin-top:12px"><label style="grid-column:1/-1">Nome<input data-c="name" value="${esc(c.name)}"></label><label>Marca<input data-c="brand" value="${esc(c.brand)}"></label><label>Formato<input data-c="format" value="${esc(c.format)}"></label><label>Confezioni<input data-c="qty" type="number" min="1" inputmode="numeric" value="${esc(c.qty)}"></label><label>Prezzo a confezione €<input data-c="price" inputmode="decimal" value="${esc(pIn(c.price))}" placeholder="vuoto se ignoto"></label><label>Data di acquisto<input data-c="purchaseDate" type="date" value="${esc(c.purchaseDate||'')}"></label><label>Dove<select data-c="location">${locOpts(c.location)}</select></label><label>Scade il<input data-c="expiry" type="date" value="${esc(c.expiry)}"></label><label>Tipo di data<select data-c="dateType"><option value="scadenza"${c.dateType!=='tmc'?' selected':''}>Da consumare entro</option><option value="tmc"${c.dateType==='tmc'?' selected':''}>Preferibilmente entro</option></select></label><label>Giorni dopo apertura<input data-c="afterOpen" type="number" min="0" inputmode="numeric" value="${esc(c.afterOpen)}"></label><label style="grid-column:1/-1">Note<input data-c="notes" value="${esc(c.notes)}"></label>${CF.map(f=>custIn(f,c)).join('')}</div>
   ${c.estimated?'<span class="est">Data stimata da Claude: correggila se la trovi sulla confezione</span>':''}
   <div id="frzHint"></div>
+  ${CASA.scheda(c)}
   <span class="lbl">Confezione aperta</span>
   ${c.opened?`<div class="f"><label>Aperto il<input data-c="openedAt" type="date" value="${esc(c.openedAt)}"></label></div><span class="lbl">Quanto ne resta</span><div class="port">${[1,.75,.5,.25].map(p=>`<button class="chip" data-p="${p}" aria-pressed="${+(c.portion??1)===p}">${PORT[String(p)]}</button>`).join('')}</div>`:`<button class="btn" id="openIt">${multi?'Apri una confezione':'Segna come aperto'}</button>`}
   ${isHome(c)?'':`<button class="btn" id="liAddIt" ${inList(c.name)?'disabled':''}>${inList(c.name)?'Già nella lista della spesa':'Metti nella lista della spesa'}</button>`}
@@ -1270,6 +1321,8 @@ function route(){
   if(view==='cal')drawCal();
   if(view==='tab'){drawTable();loadX().catch(()=>{})}
   if(gq.trim())drawSearch();else{$('#vSearch').hidden=true;$('#gqX').hidden=true}
+  if(view==='dash'&&ready)CASA.draw();
+  if(ready)CASA.route();
 }
 window.addEventListener('hashchange',()=>{gqIn.value='';gq='';route()});
 route();
@@ -1294,7 +1347,7 @@ render();
     db.collection('items').onSnapshot(s=>{
       clearTimeout(tm);
       items=s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}});
-      ready=true;setState('');render();
+      ready=true;setState('');render();CASA.route();
       $('#saveAll').disabled=false;
     },err=>{clearTimeout(tm);setState('Errore nel leggere il database. Riapri la pagina.')});
     const applyCF=s=>{const v=s&&s.exists?s.data():null;CF=Array.isArray(v?.fields)?v.fields.filter(f=>f&&typeof f.k==='string'&&/^c_[a-z0-9_]+$/.test(f.k)).map(f=>({k:f.k,l:String(f.l||f.k).slice(0,40),t:TY[f.t]?f.t:'text'})):[];cfgReady=true;render()};

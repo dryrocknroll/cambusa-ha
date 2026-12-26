@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.2.7"
+VERSION = "0.3.0"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -36,7 +36,7 @@ SPESA_DIR = os.path.join(WWW_DIR, "spesa")
 INGRESS_IPS = {"172.30.32.2"}
 DEV = os.environ.get("CAMBUSA_DEV") == "1"
 
-COLLECTIONS = {"items", "routines", "shopping", "recipes", "receipts", "config"}
+COLLECTIONS = {"items", "routines", "shopping", "recipes", "receipts", "config", "foto"}
 ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
 MAX_DOC = 256 * 1024
 MAX_BODY = 25 * 1024 * 1024
@@ -572,7 +572,7 @@ def parse_json_text(t):
 # --------------------------------------------------------------------------
 MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MCP_INSTRUCTIONS = (
-    "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, salato, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
+    "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, dispensa salato, pasta e riso, farine e torte, acqua latte e bevande, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
     "lista della spesa, abitudini giornaliere e scontrini. Per le domande veloci usa cambusa_riepilogo "
     "e cambusa_cerca; per consumare o buttare usa cambusa_consuma; per la lista usa cambusa_lista_spesa; "
     "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
@@ -597,8 +597,8 @@ TOOLS = [
          "porzione rimasta, posizione e scadenza.",
          {
              "testo": {"type": "string", "description": "Parole da cercare, es. 'latte' o 'polpa mutti'"},
-             "posizione": {"type": "string", "enum": ["frigo", "freezer", "dolce", "salato", "garage", "cantinetta", "cantina"],
-                           "description": "cantinetta = Cantinetta casa; cantina = Cantinetta cantina (giù in cantina)"},
+             "posizione": {"type": "string", "enum": ["frigo", "freezer", "dolce", "salato", "pasta", "farine", "bevande", "garage", "cantinetta", "cantina"],
+                           "description": "cantinetta = Cantinetta casa; cantina = Cantinetta cantina (giù in cantina); pasta = Pasta e riso; farine = Farine e torte; bevande = Acqua, latte, bevande in cucina, sotto il forno"},
              "categoria": {"type": "string"},
              "stato": {"type": "string", "enum": ["active", "consumed", "discarded", "tutti"],
                        "description": "Predefinito: active"},
@@ -629,7 +629,7 @@ TOOLS = [
          "Elenca i documenti di una collezione (items, routines, shopping, recipes, receipts, config) con filtri "
          "opzionali sui campi di primo livello.",
          {
-             "collezione": {"type": "string", "enum": sorted(COLLECTIONS)},
+             "collezione": {"type": "string", "enum": sorted(COLLECTIONS - {"foto"})},
              "filtri": {"type": "array", "items": {"type": "object", "properties": {
                  "campo": {"type": "string"}, "op": {"type": "string", "enum": sorted(OPS)}, "valore": {}},
                  "required": ["campo", "op", "valore"]}},
@@ -1241,6 +1241,8 @@ class App:
             log(f"Copia di sicurezza salvata in {safe}")
         if replace:
             for c in COLLECTIONS:
+                if c == "foto" and "foto" not in cols:
+                    continue  # backup di versioni precedenti: le etichette restano
                 for d in self.store.list(c):
                     ops.append({"op": "delete", "path": f"{c}/{d['id']}"})
         n = 0
