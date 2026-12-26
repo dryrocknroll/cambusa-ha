@@ -1,5 +1,11 @@
 # Novità
 
+## 0.3.2
+
+- Zoom degli spazi: ogni cibo è disegnato per quello che è (carote, limoni, porri, salumi, formati di pasta, biscotti, pane…), sciolto o dentro la sua confezione.
+- Uova, limoni e zucchine seguono il numero che resta, se è scritto nel formato.
+- Corretta la scritta dei prodotti scaduti, che nello zoom usciva dal suo spazio.
+
 ## 0.3.1
 
 - Tolte le foto delle etichette: le bottiglie hanno l'etichetta disegnata con marca e nome.
