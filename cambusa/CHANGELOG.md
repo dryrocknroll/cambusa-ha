@@ -1,5 +1,11 @@
 # Novità
 
+## 0.3.4
+
+- Nuovo stile dei disegni: colori pieni, contorno e ombre nette.
+- Le confezioni più comuni hanno forma, colori e fasce simili a quelle vere; si riconoscono da marca e nome.
+- Acqua Flavia: naturale rosa in bottiglia quadrata, frizzante azzurra in bottiglia tonda.
+
 ## 0.3.3
 
 - Acqua: la naturale è azzurra, la frizzante è verde con le bollicine, e la confezione lo dice.
