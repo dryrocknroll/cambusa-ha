@@ -144,7 +144,7 @@ function scatola(w, h, c, t, o = {}) {
   const d = o.d || 13, u = d * .55, x = 50 - w / 2 - d / 2, y = 126 - h, q = `M${x} ${y}h${w}v${h}h${-w}z`;
   return ombra(w + d, 126, 50) + p_(`M${x + w} ${y}l${d} ${-u}v${h}l${-d} ${u}z`, c) + p_(`M${x + w} ${y}l${d} ${-u}v${h}l${-d} ${u}z`, '#000', 'opacity=".34"')
     + p_(`M${x} ${y}l${d} ${-u}h${w}l${-d} ${u}z`, c) + p_(`M${x} ${y}l${d} ${-u}h${w}l${-d} ${u}z`, '#fff', 'opacity=".34"')
-    + p_(q, c) + (o.img ? `<image href="${o.img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>` : (o.fascia !== false ? `<rect x="${x}" y="${f1(y + h * .2)}" width="${w}" height="${f1(h * .46)}" fill="#fff" opacity=".93"/>` + scritta(t, x + w / 2, y + h * .43, w - 6, h * .42, '#1b1a18') : scritta(t, x + w / 2, y + h / 2, w - 6, h - 8))) + p_(q, 'url(#csF)');
+    + p_(q, c) + (o.fascia !== false ? `<rect x="${x}" y="${f1(y + h * .2)}" width="${w}" height="${f1(h * .46)}" fill="#fff" opacity=".93"/>` + scritta(t, x + w / 2, y + h * .43, w - 6, h * .42, '#1b1a18') : scritta(t, x + w / 2, y + h / 2, w - 6, h - 8)) + p_(q, 'url(#csF)');
 }
 // cilindro: lattina, barattolo, vasetto
 function cilindro(w, h, c, t, o = {}) {
@@ -196,32 +196,19 @@ const panettone = (c, t) => scatola(58, 62, c, t, {d: 18}) + `<path d="M44 60c-2
 const formaggio = (t, c) => ombra(78, 125) + p_('M10 98L72 74q16 4 18 18v24l-80 6z', '#f0c95a') + p_('M10 98L72 74q16 4 18 18z', '#f8e2a0') + `<rect x="22" y="101" width="52" height="16" rx="2" fill="${c}"/>` + scritta(t, 48, 109, 48, 15, W, 9) + p_('M10 98l80-6v24l-80 6z', 'url(#csF)');
 const piatti = t => ombra(80, 124) + [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="50" cy="${118 - i * 4}" rx="38" ry="9" fill="${i % 2 ? '#fff' : '#ddd8cd'}" stroke="#bbb5a8" stroke-width=".7"/>`).join('') + `<ellipse cx="50" cy="98" rx="26" ry="5.500" fill="#efece4"/>` + scritta(t, 50, 78, 80, 20, 'var(--ink)', 10);
 
-// bottiglie di vino, birra e liquori, con etichetta vera se c'è
-function bottiglia(it, f) {
+// bottiglie di vino, birra e liquori
+function bottiglia(it) {
   const n = norm(it.name + ' ' + it.format + ' ' + it.brand), birra = /birra/.test(n), spum = !/grapp/.test(n) && /spumant|prosecco|franciacort|champagne|brut/.test(n), picc = /33 ?cl|0 33|picc|200 ml|mignon/.test(n), liq = !birra && !spum && /grapp|\bgin\b|\brum\b|amaro|mirto|vermouth|liquor|vodka|whisk|bitter|porto/.test(n);
-  if (f && f.forma === 'scatola') {
-    const r = f.ratio || .7, H = r > .95 ? 78 : r > .72 ? 118 : 150, w = Math.min(76, H * r);
-    return `<g transform="translate(0 74)">${scatola(f1(w), f1(w / r), '#d8d4cb', '', {img: f.img, d: 15})}</g>`;
-  }
   const V = {scuro: '#20261c', verde: '#2c4a2a', ambra: '#8a4a14', chiaro: '#d9d48c', bianco: '#dfe8e6', rosso: '#4a1420'};
-  const vet = V[f && f.vetro] || (liq ? (/\bgin\b|vodka/.test(n) ? V.bianco : /mirto|porto|vermouth/.test(n) ? V.rosso : /amaro|rum|bitter|grapp/.test(n) ? V.ambra : V.verde) : birra ? '#3a2214' : V.scuro);
-  const cap = (f && f.tappo) || (spum ? ['#c9a13b', '#b9b9bd', '#d08a3a'][norm(it.name).length % 3] : birra ? '#c8b13a' : liq ? '#2a2622' : '#5a1a26');
+  const vet = (liq ? (/\bgin\b|vodka/.test(n) ? V.bianco : /mirto|porto|vermouth/.test(n) ? V.rosso : /amaro|rum|bitter|grapp/.test(n) ? V.ambra : V.verde) : birra ? '#3a2214' : V.scuro);
+  const cap = (spum ? ['#c9a13b', '#b9b9bd', '#d08a3a'][norm(it.name).length % 3] : birra ? '#c8b13a' : liq ? '#2a2622' : '#5a1a26');
   const H = picc ? 122 : 178, b = picc ? 38 : spum ? 58 : liq ? 54 : 52, c = b / 2, y = 200 - H, col = spum ? 9.5 : 8.5;
   const ys = y + H * (liq ? .27 : .29), yb = y + H * (liq ? .4 : .5);
   const d = `M${50 - col} ${f1(y + 6)}V${f1(ys)}C${50 - col} ${f1(ys + (yb - ys) * .5)} ${f1(50 - c)} ${f1(ys + (yb - ys) * .5)} ${f1(50 - c)} ${f1(yb)}V194q0 5 6 5h${f1(b - 12)}q6 0 6-5V${f1(yb)}C${f1(50 + c)} ${f1(ys + (yb - ys) * .5)} ${50 + col} ${f1(ys + (yb - ys) * .5)} ${50 + col} ${f1(ys)}V${f1(y + 6)}z`;
-  const cl = 'cb' + norm(it.id).replace(/ /g, '');
-  let et;
-  const spazio = 192 - yb + 6;
-  if (f && f.img) {
-    const r = f.ratio || .8; let w = b, h = w / r; const mx = spazio * (r < .5 ? 1.15 : 1); if (h > mx) { h = mx; w = h * r }
-    const x = 50 - w / 2, y0 = 193 - h - (spazio - Math.min(h, spazio)) * .35, cy = y0 + h / 2;
-    et = `<clipPath id="${cl}">${f.forma === 'ovale' ? `<ellipse cx="50" cy="${f1(cy)}" rx="${f1(w / 2)}" ry="${f1(h / 2)}"/>` : `<path d="${d}"/>`}</clipPath><image href="${f.img}" x="${f1(x)}" y="${f1(y0)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="none" clip-path="url(#${cl})"/>`;
-  } else {
-    const h = Math.min(56, spazio - 10), y0 = 190 - h, x = 50 - c + 1;
-    et = `<rect x="${x}" y="${f1(y0)}" width="${b - 2}" height="${f1(h)}" fill="#f4efe2"/><rect x="${x}" y="${f1(y0)}" width="${b - 2}" height="4" fill="${colore(it)}"/>` + scritta(it.brand || '', 50, y0 + h * .3, b - 6, h * .32, K, 10) + scritta(it.name, 50, y0 + h * .7, b - 6, h * .46, '#5b554c', 6.5, 500);
-  }
+  const spazio = 198 - yb, eh = Math.min(56, spazio - 10), y0 = 190 - eh, x = 50 - c + 1;
+  const et = `<rect x="${x}" y="${f1(y0)}" width="${b - 2}" height="${f1(eh)}" fill="#f4efe2"/><rect x="${x}" y="${f1(y0)}" width="${b - 2}" height="4" fill="${colore(it)}"/>` + scritta(it.brand || '', 50, y0 + eh * .3, b - 6, eh * .32, K, 10) + scritta(it.name, 50, y0 + eh * .7, b - 6, eh * .46, '#5b554c', 6.5, 500);
   const fh = spum ? ys - y + 6 : birra ? 9 : ys - y - 8, w2 = col + 1.5;
-  return ombra(b, 199) + p_(d, vet) + et + p_(d, f && f.img ? 'url(#csE)' : 'url(#csC)') + p_(`M${f1(50 - c + b * .14)} ${f1(yb + 3)}V190`, 'none', `stroke="#fff" stroke-opacity="${f && f.img ? .28 : .3}" stroke-width="2.200" stroke-linecap="round"`)
+  return ombra(b, 199) + p_(d, vet) + et + p_(d, 'url(#csC)') + p_(`M${f1(50 - c + b * .14)} ${f1(yb + 3)}V190`, 'none', `stroke="#fff" stroke-opacity=".3" stroke-width="2.200" stroke-linecap="round"`)
     + (spum ? p_(`M${50 - w2} ${f1(y + 5)}q0-6 ${w2}-6t${w2} 6v18l-1.500 3v${f1(fh - 26)}h${f1(-2 * w2 + 3)}v${f1(-(fh - 26))}l-1.500-3z`, cap) + p_(`M${50 - w2} ${f1(y + 5)}q0-6 ${w2}-6t${w2} 6v18l-1.500 3v${f1(fh - 26)}h${f1(-2 * w2 + 3)}v${f1(-(fh - 26))}l-1.500-3z`, 'url(#csC)') : `<rect x="${50 - w2}" y="${f1(y)}" width="${2 * w2}" height="${f1(fh)}" rx="2" fill="${cap}"/><rect x="${50 - w2}" y="${f1(y)}" width="${2 * w2}" height="${f1(fh)}" rx="2" fill="url(#csC)"/>`);
 }
 function oggetto(it) {
@@ -252,14 +239,8 @@ function oggetto(it) {
 }
 
 /* ================= zoom ================= */
-let aperta = '', foto = {}, fotoOk = false;
+let aperta = '';
 const VINI = ['cantina', 'cantinetta'];
-const chiave = it => norm(it.name + ' ' + (it.brand || ''));
-const fotoDi = it => foto[it.id] || (() => { const k = chiave(it); return Object.values(foto).find(f => f.chiave === k) })();
-async function caricaFoto() {
-  if (!CB.db) return;
-  try { const s = await CB.db.collection('foto').get(); foto = {}; s.docs.forEach(d => { foto[d.id] = d.data() || {} }); fotoOk = true; if (aperta) zoom(true) } catch (e) { fotoOk = false }
-}
 const sottotipo = it => { const n = norm(it.name); return /birra/.test(n) ? 'Birra' : /grapp/.test(n) ? 'Liquore' : /spumant|prosecco|franciacort|champagne|brut/.test(n) ? 'Bollicine' : /grapp|\bgin\b|\brum\b|amaro|mirto|vermouth|liquor|vodka|whisk|bitter|porto/.test(n) ? 'Liquore' : 'Vino' };
 function gruppi(z, ps) {
   const ti = i => ICONE.tipo(i), f = (n, g) => [n, ps.filter(g)];
@@ -269,29 +250,25 @@ function gruppi(z, ps) {
   return [['', ps]];
 }
 let zEl;
-function zoom(forza) {
+function zoom() {
   if (!zEl) {
-    document.body.insertAdjacentHTML('beforeend', DEFS + '<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoT" hidden><div class="zoh"><button type="button" class="zob" id="zoX" aria-label="Torna alla casa">‹</button><h2 id="zoT" tabindex="-1"></h2><span id="zoN"></span></div><div class="zoc" id="zoC"></div><div class="zof" id="zoF"><span></span><label class="link">Carica file etichette<input type="file" id="zoFile"></label></div></div>');
+    document.body.insertAdjacentHTML('beforeend', DEFS + '<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoT" hidden><div class="zoh"><button type="button" class="zob" id="zoX" aria-label="Torna alla casa">‹</button><h2 id="zoT" tabindex="-1"></h2><span id="zoN"></span></div><div class="zoc" id="zoC"></div></div>');
     zEl = document.getElementById('zoom');
     document.getElementById('zoX').onclick = chiudi;
     document.getElementById('zoC').onclick = e => { const b = e.target.closest('[data-og]'); if (b) CB.openItem(b.dataset.og) };
-    document.getElementById('zoFile').onchange = importa;
   }
   const z = aperta, ps = di(z), vino = VINI.includes(z), G = gruppi(z, ps).filter(g => g[1].length);
   document.getElementById('zoT').textContent = CB.LN[z].n;
   document.getElementById('zoN').textContent = ps.length + (ps.length === 1 ? ' prodotto' : ' prodotti');
   const h = G.map(([n, l]) => (n ? `<h3>${n} <span>${l.length}</span></h3>` : '') + `<div class="rip${vino ? ' vini' : ''}">` + l.sort((a, b) => CB.level(a).n - CB.level(b).n || String(a.name).localeCompare(b.name)).map(it => {
-    const L = CB.level(it), alc = ICONE.tipo(it) === 'alcolici' || vino, q = +it.qty || 1, d = alc && vino ? bottiglia(it, fotoDi(it)) : alc ? `<g transform="translate(18 0) scale(.64)">${bottiglia(it, fotoDi(it))}</g>` : oggetto(it);
-    return `<button type="button" class="og" data-og="${e_(it.id)}"><span class="ogv"><svg viewBox="0 0 100 ${vino ? 204 : 130}" aria-hidden="true">${q > 1 ? `<g transform="translate(13 -4) scale(.96)" opacity=".5">${d.replace(/<clipPath[\s\S]*?<\/clipPath>/g, '')}</g>` : ''}${d}</svg>${q > 1 ? `<b class="ogq">× ${q}</b>` : ''}</span><span class="ogt"><span class="ogn">${e_(it.name)}</span>${alc && it.brand ? `<span class="ogm">${e_(it.brand)}</span>` : ''}<span class="ogd ${L.l}">${e_(L.t)}</span><span class="ogc">${ICONE.di(it)}${alc ? sottotipo(it) : ICONE.nome(ICONE.tipo(it))}${it.opened ? ' · aperto' + (CB.PORT[String(it.portion ?? 1)] && +(it.portion ?? 1) < 1 ? ' ' + CB.PORT[String(it.portion)] : '') : ''}</span></span></button>`;
+    const L = CB.level(it), alc = ICONE.tipo(it) === 'alcolici' || vino, q = +it.qty || 1, d = alc && vino ? bottiglia(it) : alc ? `<g transform="translate(18 0) scale(.64)">${bottiglia(it)}</g>` : oggetto(it);
+    return `<button type="button" class="og" data-og="${e_(it.id)}"><span class="ogv"><svg viewBox="0 0 100 ${vino ? 204 : 130}" aria-hidden="true">${q > 1 ? `<g transform="translate(13 -4) scale(.96)" opacity=".5">${d}</g>` : ''}${d}</svg>${q > 1 ? `<b class="ogq">× ${q}</b>` : ''}</span><span class="ogt"><span class="ogn">${e_(it.name)}</span>${alc && it.brand ? `<span class="ogm">${e_(it.brand)}</span>` : ''}<span class="ogd ${L.l}">${e_(L.t)}</span><span class="ogc">${ICONE.di(it)}${alc ? sottotipo(it) : ICONE.nome(ICONE.tipo(it))}${it.opened ? ' · aperto' + (CB.PORT[String(it.portion ?? 1)] && +(it.portion ?? 1) < 1 ? ' ' + CB.PORT[String(it.portion)] : '') : ''}</span></span></button>`;
   }).join('') + '<i class="fil"></i></div>').join('') || '<div class="empty">Qui non c\'è niente di registrato.</div>';
-  const C = document.getElementById('zoC'); if (forza || C._h !== h) { C._h = h; C.innerHTML = h }
-  const F = document.getElementById('zoF'), senza = ps.filter(i => !fotoDi(i)).length; F.hidden = !vino || !ps.length;
-  F.querySelector('span').textContent = !fotoOk ? '' : senza ? `${senza} ${senza === 1 ? 'bottiglia è senza etichetta vera: toccala' : 'bottiglie sono senza etichetta vera: toccale'} per aggiungere la foto.` : 'Tutte le bottiglie hanno la loro etichetta.';
+  const C = document.getElementById('zoC'); if (C._h !== h) { C._h = h; C.innerHTML = h }
 }
 function mostra(z) {
   aperta = z; zoom(); if (!zEl.hidden) return;
   zEl.hidden = false; document.documentElement.classList.add('zo'); zEl.scrollTop = 0; document.getElementById('zoT').focus({preventScroll: true});
-  if (!fotoOk) caricaFoto();
 }
 function nascondi() { if (!aperta) return; const z = aperta; aperta = ''; if (zEl) zEl.hidden = true; document.documentElement.classList.remove('zo'); const b = document.querySelector(`#casa [data-zona="${z}"]`); if (b) b.focus({preventScroll: true}) }
 let miaHash = false;
@@ -301,39 +278,5 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-zona
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && aperta && !document.querySelector('.sheet:not([hidden])')) chiudi() }, true);
 window.addEventListener('resize', () => draw());
 
-/* ================= etichette ================= */
-async function importa(e) {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text()); if (!d || d.app !== 'cambusa-etichette' || typeof d.foto !== 'object') throw 0;
-    CB.toast('Carico le etichette…'); let n = 0; for (const [id, v] of Object.entries(d.foto)) { if (!/^data:image\/(jpeg|png|webp);base64,/.test(v.img || '')) continue; await CB.db.doc('foto/' + id).set(v); n++ }
-    await caricaFoto(); CB.toast(n + ' etichette caricate');
-  } catch (x) { CB.toast(x && x.message && !(x instanceof SyntaxError) ? 'Non caricate: ' + x.message : 'Questo file non contiene etichette') }
-}
-// nella scheda prodotto: etichetta attuale e pulsante per fotografarla
-function scheda(it) {
-  if (ICONE.tipo(it) !== 'alcolici') return '';
-  const f = fotoDi(it);
-  return `<span class="lbl">Etichetta</span><div class="etb">${f ? `<img src="${f.img}" alt="Etichetta di ${e_(it.name)}">` : ''}<label class="btn">${f ? 'Cambia foto' : 'Aggiungi foto dell\'etichetta'}<input type="file" accept="image/*" id="etFile"></label></div><div id="etCrop"></div>`;
-}
-document.addEventListener('change', async e => {
-  if (e.target.id !== 'etFile') return; const file = e.target.files[0], it = CB.cur; if (!file) return;
-  const box = document.getElementById('etCrop'); let bmp;
-  try { bmp = await createImageBitmap(file, {imageOrientation: 'from-image'}) } catch (x) { box.innerHTML = '<div class="msg">Non riesco ad aprire questa foto: prova con un JPEG.</div>'; return }
-  box.innerHTML = '<p class="etp">Sposta gli angoli intorno all\'etichetta.</p><div class="etc"><canvas></canvas><div class="etr"><i></i><i></i><i></i><i></i></div></div><div class="row2"><button type="button" class="btn go" id="etOk">Salva etichetta</button><button type="button" class="btn" id="etNo">Annulla</button></div>';
-  const cv = box.querySelector('canvas'), r = box.querySelector('.etr'), s = Math.min(1, 900 / Math.max(bmp.width, bmp.height)); cv.width = bmp.width * s; cv.height = bmp.height * s; cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  const q = [.25, .4, .75, .8], met = () => { r.style.cssText = `left:${q[0] * 100}%;top:${q[1] * 100}%;width:${(q[2] - q[0]) * 100}%;height:${(q[3] - q[1]) * 100}%` }; met();
-  const A = box.querySelector('.etc'); let g = null; const pos = v => { const b = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (v.clientX - b.left) / b.width)), Math.max(0, Math.min(1, (v.clientY - b.top) / b.height))] };
-  A.onpointerdown = v => { v.preventDefault(); A.setPointerCapture(v.pointerId); const [x, y] = pos(v), b = cv.getBoundingClientRect(); const D = [[0, 1], [2, 1], [0, 3], [2, 3]].map(([a, c]) => [Math.hypot((q[a] - x) * b.width, (q[c] - y) * b.height), a, c]).sort((m, n) => m[0] - n[0])[0]; g = D[0] < 44 ? {a: D[1], c: D[2]} : {m: [x, y, ...q]} };
-  A.onpointermove = v => { if (!g) return; const [x, y] = pos(v); if (g.m) { const w = g.m[4] - g.m[2], h = g.m[5] - g.m[3]; q[0] = Math.max(0, Math.min(1 - w, g.m[2] + x - g.m[0])); q[1] = Math.max(0, Math.min(1 - h, g.m[3] + y - g.m[1])); q[2] = q[0] + w; q[3] = q[1] + h } else { q[g.a] = g.a ? Math.max(x, q[0] + .06) : Math.min(x, q[2] - .06); q[g.c] = g.c === 3 ? Math.max(y, q[1] + .04) : Math.min(y, q[3] - .04) } met() };
-  A.onpointerup = A.onpointercancel = () => { g = null };
-  document.getElementById('etNo').onclick = () => { box.innerHTML = '' };
-  document.getElementById('etOk').onclick = async v => {
-    v.target.disabled = true; const w = (q[2] - q[0]) * bmp.width, h = (q[3] - q[1]) * bmp.height, k = Math.min(1, 420 / Math.max(w, h)), o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(h * k); const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, q[0] * bmp.width, q[1] * bmp.height, w, h, 0, 0, o.width, o.height);
-    const v0 = fotoDi(it) || {};
-    try { await CB.db.doc('foto/' + it.id).set({img: o.toDataURL('image/jpeg', .8), forma: 'rett', ratio: Math.round(w / h * 1000) / 1000, chiave: chiave(it), ...(v0.vetro ? {vetro: v0.vetro} : {}), ...(v0.tappo ? {tappo: v0.tappo} : {})}); await caricaFoto(); if (CB.cur && CB.cur.id === it.id) CB.drawItem(); CB.toast('Etichetta salvata') }
-    catch (x) { v.target.disabled = false; CB.toast('Non salvata: ' + (x.message || 'riprova')) }
-  };
-});
-window.CASA = {draw, route: route_, scheda, foto: caricaFoto};
+window.CASA = {draw, route: route_};
 })();

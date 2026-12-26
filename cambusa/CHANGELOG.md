@@ -1,5 +1,9 @@
 # Novità
 
+## 0.3.1
+
+- Tolte le foto delle etichette: le bottiglie hanno l'etichetta disegnata con marca e nome.
+
 ## 0.3.0
 
 - Casa: in cima alla Dispensa c'è il prospetto della cucina, con garage e cantina. Mostra dove sono i prodotti e colora quelli da consumare.

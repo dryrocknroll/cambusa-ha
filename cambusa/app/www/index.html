@@ -115,11 +115,11 @@ section{padding:22px 0 6px}
 .rkb{border:0;background:transparent;padding:0;display:block}
 .zo,.zo body{overflow:hidden}
 .zoom{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-.zoom[hidden],.zof[hidden]{display:none}
+.zoom[hidden]{display:none}
 .zoh{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(16px,calc((100% - 1000px)/2 + 16px))}
 .zoh h2{flex:1;outline:0}.zoh span{color:var(--mute);white-space:nowrap}
 .zob{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:28px;line-height:1;padding:0 0 4px}
-.zoc,.zof{max-width:1000px;margin:0 auto;padding:0 16px}
+.zoc{max-width:1000px;margin:0 auto;padding:0 16px}
 .zoc h3{font-size:18px;font-weight:600;margin:24px 0 0}.zoc h3 span{color:var(--mute);font-weight:400}
 .zoc .empty{margin-top:20px}
 .rip{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));row-gap:14px;margin-top:12px}
@@ -134,15 +134,6 @@ section{padding:22px 0 6px}
 .ogm{color:var(--mute)}.ogd{font-weight:600}.ogd.x{color:var(--x)}.ogd.u{color:var(--u)}.ogd.w{color:var(--w)}.ogd.ok{color:var(--ok)}.ogd.no{color:var(--mute);font-weight:400}
 .ogc{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px}.ogc .ico{width:18px;height:18px}
 .fil{display:none}
-.zof{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:24px;color:var(--mute);font-size:15px}
-.zof span{flex:1 1 220px}.zof .link{display:inline-flex;align-items:center;cursor:pointer}
-.zof input,.etb input{position:absolute;opacity:0;width:1px;height:1px}
-.etb{display:flex;align-items:center;gap:12px}.etb img{max-width:96px;max-height:120px;border-radius:6px}.etb .btn{display:inline-flex;align-items:center;cursor:pointer}
-.etp{margin:12px 0 8px}
-.etc{position:relative;touch-action:none;width:fit-content;max-width:100%;overflow:hidden;border-radius:8px}.etc canvas{display:block;max-width:100%;max-height:56vh}
-.etr{position:absolute;border:2px solid var(--lemon);box-shadow:0 0 0 2000px rgba(0,0,0,.45)}
-.etr i{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--lemon);border:2px solid #1b1a18}
-.etr i:nth-child(1){left:-12px;top:-12px}.etr i:nth-child(2){right:-12px;top:-12px}.etr i:nth-child(3){left:-12px;bottom:-12px}.etr i:nth-child(4){right:-12px;bottom:-12px}
 @media(min-width:700px){.rip{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
 </style>
   <section id="secC">
@@ -516,7 +507,7 @@ function card(it){
   return `<button class="card ic" data-id="${esc(it.id)}">${ICONE.di(it)}<div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
 }
 
-window.CB={active,level,LN,PORT,openItem:i=>openItem(i),drawItem:()=>drawItem(),toast:(...a)=>toast(...a),isHome:i=>isHome(i),get db(){return db},get cur(){return cur}}; // usato da casa.js
+window.CB={active,level,LN,PORT,openItem:i=>openItem(i),isHome:i=>isHome(i)}; // usato da casa.js
 function render(){
   drawRoutines();applyRoutines();drawList();
   if(gq.trim())drawSearch();
@@ -672,7 +663,6 @@ function drawItem(){
   <div class="f" style="margin-top:12px"><label style="grid-column:1/-1">Nome<input data-c="name" value="${esc(c.name)}"></label><label>Marca<input data-c="brand" value="${esc(c.brand)}"></label><label>Formato<input data-c="format" value="${esc(c.format)}"></label><label>Confezioni<input data-c="qty" type="number" min="1" inputmode="numeric" value="${esc(c.qty)}"></label><label>Prezzo a confezione €<input data-c="price" inputmode="decimal" value="${esc(pIn(c.price))}" placeholder="vuoto se ignoto"></label><label>Data di acquisto<input data-c="purchaseDate" type="date" value="${esc(c.purchaseDate||'')}"></label><label>Dove<select data-c="location">${locOpts(c.location)}</select></label><label>Scade il<input data-c="expiry" type="date" value="${esc(c.expiry)}"></label><label>Tipo di data<select data-c="dateType"><option value="scadenza"${c.dateType!=='tmc'?' selected':''}>Da consumare entro</option><option value="tmc"${c.dateType==='tmc'?' selected':''}>Preferibilmente entro</option></select></label><label>Giorni dopo apertura<input data-c="afterOpen" type="number" min="0" inputmode="numeric" value="${esc(c.afterOpen)}"></label><label style="grid-column:1/-1">Note<input data-c="notes" value="${esc(c.notes)}"></label>${CF.map(f=>custIn(f,c)).join('')}</div>
   ${c.estimated?'<span class="est">Data stimata da Claude: correggila se la trovi sulla confezione</span>':''}
   <div id="frzHint"></div>
-  ${CASA.scheda(c)}
   <span class="lbl">Confezione aperta</span>
   ${c.opened?`<div class="f"><label>Aperto il<input data-c="openedAt" type="date" value="${esc(c.openedAt)}"></label></div><span class="lbl">Quanto ne resta</span><div class="port">${[1,.75,.5,.25].map(p=>`<button class="chip" data-p="${p}" aria-pressed="${+(c.portion??1)===p}">${PORT[String(p)]}</button>`).join('')}</div>`:`<button class="btn" id="openIt">${multi?'Apri una confezione':'Segna come aperto'}</button>`}
   ${isHome(c)?'':`<button class="btn" id="liAddIt" ${inList(c.name)?'disabled':''}>${inList(c.name)?'Già nella lista della spesa':'Metti nella lista della spesa'}</button>`}

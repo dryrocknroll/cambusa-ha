@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -36,7 +36,7 @@ SPESA_DIR = os.path.join(WWW_DIR, "spesa")
 INGRESS_IPS = {"172.30.32.2"}
 DEV = os.environ.get("CAMBUSA_DEV") == "1"
 
-COLLECTIONS = {"items", "routines", "shopping", "recipes", "receipts", "config", "foto"}
+COLLECTIONS = {"items", "routines", "shopping", "recipes", "receipts", "config"}
 ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,80}$")
 MAX_DOC = 256 * 1024
 MAX_BODY = 25 * 1024 * 1024
@@ -629,7 +629,7 @@ TOOLS = [
          "Elenca i documenti di una collezione (items, routines, shopping, recipes, receipts, config) con filtri "
          "opzionali sui campi di primo livello.",
          {
-             "collezione": {"type": "string", "enum": sorted(COLLECTIONS - {"foto"})},
+             "collezione": {"type": "string", "enum": sorted(COLLECTIONS)},
              "filtri": {"type": "array", "items": {"type": "object", "properties": {
                  "campo": {"type": "string"}, "op": {"type": "string", "enum": sorted(OPS)}, "valore": {}},
                  "required": ["campo", "op", "valore"]}},
@@ -1241,8 +1241,6 @@ class App:
             log(f"Copia di sicurezza salvata in {safe}")
         if replace:
             for c in COLLECTIONS:
-                if c == "foto" and "foto" not in cols:
-                    continue  # backup di versioni precedenti: le etichette restano
                 for d in self.store.list(c):
                     ops.append({"op": "delete", "path": f"{c}/{d['id']}"})
         n = 0
