@@ -1,5 +1,10 @@
 # Novità
 
+## 0.3.3
+
+- Acqua: la naturale è azzurra, la frizzante è verde con le bollicine, e la confezione lo dice.
+- Latte Granarolo disegnato in bottiglia, azzurro come la marca.
+
 ## 0.3.2
 
 - Zoom degli spazi: ogni cibo è disegnato per quello che è (carote, limoni, porri, salumi, formati di pasta, biscotti, pane…), sciolto o dentro la sua confezione.

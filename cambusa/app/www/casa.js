@@ -122,7 +122,7 @@ const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
 <radialGradient id="csS" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient>
 <radialGradient id="csO"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><clipPath id="csV"><path d="M16 57.500h68l9 46.500h-86z"/></clipPath></defs></svg>`;
 const PAL = ['#b5452c', '#2f6b4f', '#2b5c8a', '#c98a1b', '#7a4b7d', '#3f7f86', '#a8385a', '#5b6b2f', '#8a5a33', '#475a9c'];
-const MARCHE = {barilla: '#1d4f91', rummo: '#8c2f39', garofalo: '#2c4a3e', mutti: '#b3261e', 'coca cola': '#c4161c', plasmon: '#2a7abf', 'parmalat zymil': '#2f86b5', flavia: '#4a9cc9', lipton: '#e0a91b', 'mulino bianco': '#d9a441', knorr: '#2e7d3c', findus: '#2f6fb0', pril: '#2b6cb8', coccolino: '#5a94cf'};
+const MARCHE = {granarolo: '#2a9bd6', barilla: '#1d4f91', rummo: '#8c2f39', garofalo: '#2c4a3e', mutti: '#b3261e', 'coca cola': '#c4161c', plasmon: '#2a7abf', 'parmalat zymil': '#2f86b5', flavia: '#4a9cc9', lipton: '#e0a91b', 'mulino bianco': '#d9a441', knorr: '#2e7d3c', findus: '#2f6fb0', pril: '#2b6cb8', coccolino: '#5a94cf'};
 const colore = it => { const b = norm(it.brand); if (MARCHE[b]) return MARCHE[b]; let h = 7; for (const c of b || norm(it.name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length] };
 // testo che si adatta al riquadro
 function scritta(t, cx, cy, w, h, c = W, max = 13, peso = 700) {
@@ -164,6 +164,11 @@ function pet(c, t, et, o = {}) { // bottiglia di plastica o vetro per acqua, bib
   const d = `M${50 - n} ${y + 8}v8c0 10 ${-(b / 2 - n)} 12 ${-(b / 2 - n)} 26v${h - 44}q0 4 4 4h${b - 8}q4 0 4 -4v${-(h - 44)}c0 -14 ${-(b / 2 - n)} -16 ${-(b / 2 - n)} -26v-8z`;
   return ombra(b) + p_(d, c, o.op ? `opacity="${o.op}"` : '') + `<rect x="${x}" y="${y + 50}" width="${b}" height="${h - 74}" fill="${et}"/>` + scritta(t, 50, y + 50 + (h - 74) / 2, b * .9, h - 78, o.testo || W, 11) + p_(d, 'url(#csC)') + `<rect x="${50 - n - 1}" y="${y}" width="${2 * n + 2}" height="9" rx="1.5" fill="${o.tappo || et}"/><rect x="${50 - n - 1}" y="${y}" width="${2 * n + 2}" height="9" rx="1.5" fill="url(#csC)"/>`;
 }
+// latte in bottiglia: plastica bianca, fascia e tappo del colore della marca
+function latteBottiglia(c, t, nome) {
+  const d = 'M41 34h18v7c0 7 11 9 11 22v55q0 6-6 6h-28q-6 0-6-6v-55c0-13 11-15 11-22z';
+  return ombra(44) + p_(d, '#fbfcfd') + p_('M30 66h40v46h-40z', c) + p_('M30 92q10-7 20 0t20 0v20h-40z', '#fff', 'opacity=".9"') + scritta(t, 50, 78, 38, 18, W, 11) + scritta(nome, 50, 103.500, 36, 13, c, 7) + p_(d, 'url(#csC)', 'opacity=".62"') + `<rect x="39" y="23" width="22" height="12" rx="2" fill="${c}"/><rect x="39" y="23" width="22" height="12" rx="2" fill="url(#csC)"/>`;
+}
 function vaschetta(k, t, c, o = {}) { // vassoio con pellicola trasparente: si vede il cibo
   const fette = o.fette, dentro = fette ? [0, 1, 2, 3].map(i => CIBI.g(18 + i * 17, 24 + (i % 2) * 3, 1.05, -72, CIBI.pezzo(k, i))).reverse().join('') : o.n ? Array.from({length: o.n}, (_, i) => CIBI.g(o.n === 1 ? 43 : 23 + i * 40, 24, o.n === 1 ? 1.35 : 1, 0, CIBI.pezzo(k, i))).join('') : CIBI.sparsi(k, 5, 5, 84, 44, o.s || .62, o.passo || 17);
   return ombra(84) + `<g clip-path="url(#csV)">${ritaglio(7, 58, 86, 46, o.fondo || '#f3f0e8', dentro)}</g>` + p_('M7 104h86l-5 19q-1 3-4 3h-68q-3 0-4-3z', '#dfdbd2') + p_('M7 104h86l-5 19q-1 3-4 3h-68q-3 0-4-3z', 'url(#csL)')
@@ -189,10 +194,13 @@ function uova(n) { // cartone aperto: tante uova quante ne restano, su due file
   const dav = Math.min(per, m), die = m - dav;
   return ombra(86) + p_('M16 66l6-34q0-3 3-3h54q3 0 3 3l4 34z', '#a39a8c') + p_('M22 62l5-28h50l4 28z', '#8d8476') + p_('M8 104l10-38h68l8 38z', '#9a9183') + fila(82, die) + fila(97, dav) + p_('M7 102' + Array.from({length: per}, () => `q${f1(43 / per)} 9 ${f1(86 / per)} 0`).join('') + 'l-4 21q0 3-4 3h-70q-4 0-4-3z', '#b8b0a2') + p_('M7 102' + Array.from({length: per}, () => `q${f1(43 / per)} 9 ${f1(86 / per)} 0`).join('') + 'l-4 21q0 3-4 3h-70q-4 0-4-3z', 'url(#csL)');
 }
-function sei(c, t, latt) { // confezione da sei
-  const b = (x, y) => latt ? `<g transform="translate(${x} ${y})"><rect width="20" height="40" rx="3" fill="${c}"/><rect width="20" height="40" rx="3" fill="url(#csC)"/><ellipse cx="10" cy="1.500" rx="9" ry="2.500" fill="#dcdcd8"/></g>` : `<g transform="translate(${x} ${y})"><path d="M7 0h7v7c0 7 7 8 7 17v44h-21V24c0-9 7-10 7-17z" fill="${c}" opacity=".85"/><path d="M7 0h7v7c0 7 7 8 7 17v44h-21V24c0-9 7-10 7-17z" fill="url(#csC)"/><rect x="6" y="-4" width="9" height="6" rx="1" fill="#fff"/></g>`;
+const bolle = (L, x = 0, y = 0) => L.map(([a, b, r]) => `<circle cx="${a + x}" cy="${b + y}" r="${r}" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width=".7"/>`).join('');
+// acqua: naturale azzurra, frizzante verde con le bollicine
+const acqua = n => /frizz|gassat|effervesc/.test(n) ? {vetro: '#9fd8b4', c: '#1f8a4c', t: /legger|lievem/.test(n) ? 'Leggermente frizzante' : 'Frizzante', b: 1} : {vetro: '#a9d3ea', c: '#2f8fcb', t: 'Naturale', b: 0};
+function sei(c, t, latt, a) { // confezione da sei
+  const b = (x, y) => latt ? `<g transform="translate(${x} ${y})"><rect width="20" height="40" rx="3" fill="${c}"/><rect width="20" height="40" rx="3" fill="url(#csC)"/><ellipse cx="10" cy="1.500" rx="9" ry="2.500" fill="#dcdcd8"/></g>` : `<g transform="translate(${x} ${y})"><path d="M7 0h7v7c0 7 7 8 7 17v44h-21V24c0-9 7-10 7-17z" fill="${c}" opacity=".85"/><path d="M7 0h7v7c0 7 7 8 7 17v44h-21V24c0-9 7-10 7-17z" fill="url(#csC)"/>${a && a.b ? bolle([[7, 22, 1.6], [13, 27, 1.2], [10, 14, 1.1], [15, 20, 1]]) : ''}<rect x="6" y="-4" width="9" height="6" rx="1" fill="${a ? a.c : '#fff'}"/></g>`;
   const y = latt ? 74 : 48, y2 = latt ? 84 : 56;
-  return ombra(82, 125, 50) + [24, 46, 68].map(x => b(x, y)).join('') + [15, 37, 59].map(x => b(x, y2)).join('') + p_(`M12 ${latt ? 94 : 86}h71v${latt ? 26 : 30}h-71z`, W, 'opacity=".9"') + scritta(t, 47, latt ? 107 : 101, 66, 26, '#1b1a18', 11) + p_('M83 ' + (latt ? 94 : 86) + 'l8-8v' + (latt ? 26 : 30) + 'l-8 8z', '#cfccc4', 'opacity=".9"');
+  return ombra(82, 125, 50) + [24, 46, 68].map(x => b(x, y)).join('') + [15, 37, 59].map(x => b(x, y2)).join('') + p_(`M12 ${latt ? 94 : 86}h71v${latt ? 26 : 30}h-71z`, W, 'opacity=".9"') + (a ? scritta(t, 47, 94, 66, 14, '#1b1a18', 11) + `<rect x="12" y="102" width="71" height="14" fill="${a.c}"/>` + scritta(a.t, 47, 109, 67, 13, W, 10) : scritta(t, 47, latt ? 107 : 101, 66, 26, '#1b1a18', 11)) + p_('M83 ' + (latt ? 94 : 86) + 'l8-8v' + (latt ? 26 : 30) + 'l-8 8z', '#cfccc4', 'opacity=".9"');
 }
 const flacone = (c, t) => { const d = 'M34 54q0-8 8-10v-8h16v8q12 3 12 16v56q0 6-6 6h-26q-6 0-6-6z'; return ombra(44) + p_(d, c) + p_('M60 60q4 0 4 5v18q0 4-4 4z', '#000', 'opacity=".28"') + `<rect x="34" y="78" width="32" height="34" rx="2" fill="#fff" opacity=".93"/>` + scritta(t, 50, 95, 30, 32, '#1b1a18', 9) + p_(d, 'url(#csC)') + `<rect x="41" y="24" width="18" height="14" rx="2" fill="#fff"/><rect x="41" y="24" width="18" height="14" rx="2" fill="url(#csC)"/>` };
 const spruzzo = (c, t) => { const d = 'M36 62q0-6 7-12v-8h14v8q7 6 7 12v56q0 5-5 5h-18q-5 0-5-5z'; return ombra(36) + p_(d, c) + `<rect x="36" y="74" width="28" height="36" fill="#fff" opacity=".93"/>` + scritta(t, 50, 92, 26, 34, '#1b1a18', 8.5) + p_(d, 'url(#csC)') + p_('M42 42v-10h-14v-9h30q8 0 8 10v9z', '#e9e7e2') + p_('M36 32l-6 14 4 1 8-12z', '#b83224') + p_('M42 42v-10h-14v-9h30q8 0 8 10v9z', 'url(#csF)') };
@@ -235,18 +243,18 @@ function oggetto(it) {
   if (/pouch|frutta frullata/.test(nf)) return pouch(c, casa ? it.name : b, k && k !== 'latte' ? k : t === 'frutta' ? 'mela' : k);
   if (casa) return contenitore(it.name, k);
   if (t === 'frutta' || t === 'verdura') return k && !['latte', 'camomilla'].includes(k) ? ombra(84) + CIBI.mucchio(k, q, n) : cassetta(it);
-  if (/\bcassa\b|fardello/.test(nf)) return sei('#a9d3ea', b);
+  if (/\bcassa\b|fardello/.test(nf)) { const a = acqua(n); return sei(a.vetro, b, false, a) }
   if (/lattin/.test(nf)) return /resta 1|^1 /.test(fm) ? cilindro(38, 72, c, b) : sei(c, b, true);
   if (/\btubo\b|tubetto/.test(nf)) return tubo(c, b, /maiones/.test(n) ? 'uovo' : k || 'pomodoro');
   switch (t) {
-    case 'bevande': return /vetro|succo|spremut/.test(nf) ? pet('#4a1f3c', b, '#f4efe2', {testo: K, tappo: '#2a2622', w: 38, h: 98}) + (k ? CIBI.figura(k, 66, 112, 22) : '') : /cola/.test(n) ? pet('#3a1610', b, c, {w: 36}) : /brick/.test(nf) ? brick(c, b, 86, k) : pet('#a9d3ea', b, c, {op: .8, tappo: W});
+    case 'bevande': return /vetro|succo|spremut/.test(nf) ? pet('#4a1f3c', b, '#f4efe2', {testo: K, tappo: '#2a2622', w: 38, h: 98}) + (k ? CIBI.figura(k, 66, 112, 22) : '') : /cola/.test(n) ? pet('#3a1610', b, c, {w: 36}) : /brick/.test(nf) ? brick(c, b, 86, k) : /acqua/.test(n) ? (a => pet(a.vetro, b, a.c, {op: .85, tappo: a.c}) + (a.b ? bolle([[40, 60, 1.8], [58, 54, 1.4], [52, 64, 1.2], [47, 44, 1.2], [40, 112, 1.8], [56, 108, 1.4], [49, 116, 1.2]]) : ''))(acqua(n)) : pet('#a9d3ea', b, c, {op: .8, tappo: W});
     case 'infusi': { const f = k || 'te'; return /barattol|vasett/.test(fm) ? cilindro(44, 66, c, b, {vetro: '#6b4526', tappo: K, a: .2, b: .6}) : /macinat|grani/.test(n) ? busta(52, 78, c, b, {cibo: 'caffe'}) : scatola(64, 58, c, b, {d: 18, cibo: f}) }
     case 'latticini':
       if (k === 'mozzarella') return sacchettoVista(k, c, b);
       if (/grattug|granmix/.test(n)) return busta(56, 82, c, b, {cibo: 'grattugiato', vetro: 1});
       if (/burro/.test(n)) return ombra(80) + scatola(66, 30, c, '', {d: 22, fascia: false}) + scritta(b, 50, 111, 40, 26, W, 12) + p_('M10.500 96h16v30h-16z', '#f7e08c') + p_('M10.500 96h16v30h-16z', 'url(#csF)') + p_('M26.500 96l-3 5 3 5-3 5 3 5-3 5 3 5v-30z', '#e9e7e2');
       if (/yogurt|ricott|mascarpone|robiola|crescenza|stracchin|budin|fiocchi|crema|spalmabil|vasett/.test(nf)) return vasetto(c, b, /ricott|mascarp/.test(n) ? 'latte' : /pesc|albicocc/.test(n) ? 'albicocca' : k && k !== 'formaggio' ? k : 'latte', q);
-      return k === 'latte' ? brick(c, b, /250|200/.test(fm) ? 54 : 84, 'latte') : formaggio(b, c, /castelmagn|gorgonz|toma|fontin/.test(n));
+      return k === 'latte' && /^latte/.test(n) && (/bottigl/.test(fm) || norm(it.brand) === 'granarolo') ? latteBottiglia(c, b, /legger|scremat|magro/.test(n) ? 'Leggero' : /intero/.test(n) ? 'Intero' : 'Latte') : k === 'latte' ? brick(c, b, /250|200/.test(fm) ? 54 : 84, 'latte') : formaggio(b, c, /castelmagn|gorgonz|toma|fontin/.test(n));
     case 'carne': return vaschetta(k || 'bistecca', b, c, k === 'hamburger' ? {n: 2} : k === 'macinato' ? {s: 1.1, passo: 30} : k === 'pollo' || k === 'tacchino' || k === 'bistecca' || !k ? {s: .95, passo: 28} : {s: .85, passo: 26});
     case 'pesce': return /tonno|sgombr|acciug/.test(n) && !freddo ? cilindro(58, 32, c, b) : vaschetta(k || 'pesce', b, c, {s: .9, passo: 30});
     case 'salumi': return k === 'pancetta' ? vaschetta(k, b, c, {s: .6, passo: 17}) : k === 'salsiccia' ? vaschetta(k, b, c, {s: .9, passo: 28}) : vaschetta(k || 'crudo', b, c, {fette: 1});
