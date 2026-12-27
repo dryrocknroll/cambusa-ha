@@ -1,5 +1,10 @@
 # Novità
 
+## 0.3.6
+
+- Disegnate 15 confezioni nuove, fra cui pasta fresca Piccinini e Rana, kefir Teddi, ricottine, stinco, patè, gallette e bruschetta.
+- Nuovi cibi riconosciuti: passatelli, gallette e bruschette.
+
 ## 0.3.5
 
 - Disegnate le confezioni dello speck Senfter e dello speck Recla, con le fette a vista.

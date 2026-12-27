@@ -7,6 +7,21 @@ window.CONFEZIONI = H => {
 'use strict';
 const {scritta, ritaglio, p_, ombra, f1, bordo} = H, W = '#ffffff', N = '#1b1a18';
 const S = [
+  // pasta fresca, freschi e dispensa aggiunti con la 0.3.6
+  {r: /piccinini .*(tortell|passatell)/, t: 'vaschetta', et: W, s: .68, passo: 21},
+  {r: /rana .*duetto/, t: 'busta', w: 68, h: 84, c: '#24382F', f: [[0, 1, '#D3382E', .5, 1]], b: [.16, W, 0, .6, 'Rana'], n: [.33, 'Duetto', W], i: ['pomodoro', .67, 24, 0, .26], i2: ['mozzarella', .67, 24, 0, .74]},
+  {r: /rana .*sfogliagrezz/, t: 'busta', w: 66, h: 84, c: '#DDB981', n: [.17, 'Sfogliagrezza', '#8A2433'], b: [.35, '#8A2433', 0, .6, 'Rana'], i: ['tortello', .69, 38]},
+  {r: /gigante .*pollo/, t: 'lastra', w: 90, h: 66, c: '#F4F5F6', v: [.05, .07, .95, .93], k: 'pollo', f2: [[.2, .78, W, .1, .42], [.16, .84, '#1F2F6B', .52, .88]], b: [.34, W, '#2A62B8', .34, 0, .7], n: [.64, 'Pollo', W, 0, .7, .32], n3: [.48, 'Finissime', N, 0, .26, .3]},
+  {r: /granarolo .*ricottin/, t: 'coppia', c: '#F1F4F7', cop: '#FFFFFF', man: '#2A8FD8', n: ['Ricottine', W]},
+  {r: /teddi .*kefir.*vanigl/, t: 'pouch', w: 48, h: 74, c: '#F7E3A6', b: [.35, W, '#1F4FA0', .7, 'Teddi'], i: ['latte', .64, 20, W], n: [.86, 'Vaniglia', '#1F4FA0'], tp: '#F2D21E'},
+  {r: /teddi .*frutti rossi/, t: 'pouch', w: 48, h: 74, c: '#F3A9B2', b: [.35, W, '#1F4FA0', .7, 'Teddi'], i: ['fragola', .64, 20, W], n: [.86, 'Frutti rossi', '#A81F36'], tp: '#D3202A'},
+  {r: /panbisco/, t: 'lastra', w: 90, h: 68, c: '#DDE4E6', v: [.04, .05, .96, .95], k: 'bruschetta', f2: [[.4, 1, W, .24, .78], [.4, .6, '#E0581E', .24, .78]], b: [.5, W, 0, .5, 0, .51], n: [.72, 'Bruschetta', '#E0581E', 0, .51, .5], n3: [.88, 'grano duro', W, '#8DB63A', .51, .44]},
+  {r: /negroni/, t: 'scatola', w: 58, h: 66, d: 24, c: '#4A3A33', b: [.2, '#D3202A', W, .8], n: [.43, 'Stinco', W], n3: [.59, 'alle erbette', '#B9D23C', 0, .5, .9], i: ['rosmarino', .81, 20]},
+  {r: /^matt gallett/, t: 'busta', w: 46, h: 88, c: '#D3343A', f: [[0, .3, W]], b: [.19, W, '#1F3F8F', .72], n: [.42, 'Gallette', W], i: ['galletta', .7, 28]},
+  {r: /biffi .*(pate|oliv)/, t: 'vetro', w: 50, h: 70, c: '#8A6A5C', f: [[.34, .88, '#5A2A2E'], [.34, .88, W, .16, .84], [.34, .6, '#16264F', .16, .84]], b: [.47, '#F2E21E', 0, .6], n: [.74, 'Patè olive', '#3A1F2A', 0, .5, .64], tp: '#1F2F7F'},
+  {r: /piazza .*linguin/, t: 'busta', w: 34, h: 108, c: '#F4F1EA', f: [[0, .15, '#1F3060'], [.84, 1, '#E8B52A']], b: [.09, W, 0, .8, 'Piazza'], n: [.24, 'Sua Maestà', '#1F3060'], v: [.2, .34, .8, .8], k: 'spaghetti'},
+  {r: /grissin ?bon/, t: 'scatola', w: 72, h: 52, d: 18, c: '#7FAEE3', f: [[.58, 1, '#F4EFE6']], b: [.17, '#3A2A22', 0, .7], n: [.41, 'Fette biscottate', W], i: ['fettaPane', .79, 17]},
+  {r: /bonomelli .*magnes/, t: 'scatola', w: 68, h: 56, d: 16, c: '#1F6FB5', f: [[0, .34, '#F5C518'], [.34, .56, W], [.92, 1, '#7A2F6B']], b: [.18, '#1F3F8F'], n: [.45, 'Melatonina', '#7A2F6B'], i: ['camomilla', .75, 20]},
   // pasta, riso, farina
   {r: /rummo spagh|rummo ling/, t: 'busta', w: 28, h: 104, c: '#F2EEE2', b: [.17, '#D9472E', 0, .8], n: [.29, 'Spaghetti', N], v: [.26, .42, .74, .9], k: 'spaghetti'},
   {r: /rummo/, t: 'busta', w: 62, h: 92, c: '#F2EEE2', b: [.24, '#D9472E'], n: [.43, 0, N], v: [.14, .58, .86, .9]},
@@ -156,7 +171,7 @@ function fronte(s, x, y, w, h, it, k) {
   for (const [a, b] of s.q || []) { const l = w / 12; for (let i = 0; i < 12; i++) for (let j = 0, n = Math.max(1, Math.round((b - a) * h / l)); j < n; j++) if ((i + j) % 2) o += `<rect x="${f1(x + i * l)}" y="${f1(Y(a) + j * l)}" width="${f1(l)}" height="${f1(l)}" fill="#fff" opacity=".85"/>` }
   if (s.v) {
     const [a, b, c, d] = s.v, vw = (c - a) * w, vh = (d - b) * h, q = s.k || k || 'penna', C = H.CIBI;
-    const dentro = q === 'spaghetti' ? Array.from({length: Math.ceil(vh / 34)}, (_, i) => C.g(vw / 2, 16 + i * 34, 1, 0, C.pezzo(q))).join('') : q === 'hamburger' ? C.g(vw / 2, vh * .16, 1.15, 0, C.pezzo(q)) + C.g(vw / 2, vh * .87, 1.15, 0, C.pezzo(q)) : q === 'speck' ? [0, 1, 2, 3, 4, 5].map(i => C.g(vw * (.08 + i * .17), vh / 2, 1.5, -72, C.pezzo(q))).join('') : q === 'crudo' ? [0, 1, 2].map(i => C.g(8 + i * 13, vh / 2, 1.05, -70, C.pezzo(q))).join('') : q === 'pagnotta' ? [0, 1, 2].map(i => C.g(vw * (.18 + i * .32), vh * .55, .72, 0, C.pezzo(q))).join('') : q === 'puccia' || q === 'pinsa' ? C.g(vw / 2, vh * .55, vw / 46, q === 'pinsa' ? 0 : 0, C.pezzo(q)) : q === 'fettaPane' ? [2, 1, 0].map(i => C.g(vw * (.24 + i * .2), vh * .55, vh / 38, 0, C.pezzo(q))).join('') : s.fig ? C.g(vw / 2, vh / 2, 1.25, 0, C.pezzo(q)) : C.sparsi(q, 4, 5, vw, vh, .5, 12);
+    const dentro = q === 'spaghetti' ? Array.from({length: Math.ceil(vh / 34)}, (_, i) => C.g(vw / 2, 16 + i * 34, 1, 0, C.pezzo(q))).join('') : q === 'hamburger' ? C.g(vw / 2, vh * .16, 1.15, 0, C.pezzo(q)) + C.g(vw / 2, vh * .87, 1.15, 0, C.pezzo(q)) : q === 'speck' ? [0, 1, 2, 3, 4, 5].map(i => C.g(vw * (.08 + i * .17), vh / 2, 1.5, -72, C.pezzo(q))).join('') : q === 'crudo' ? [0, 1, 2].map(i => C.g(8 + i * 13, vh / 2, 1.05, -70, C.pezzo(q))).join('') : q === 'pagnotta' ? [0, 1, 2].map(i => C.g(vw * (.18 + i * .32), vh * .55, .72, 0, C.pezzo(q))).join('') : q === 'puccia' || q === 'pinsa' ? C.g(vw / 2, vh * .55, vw / 46, q === 'pinsa' ? 0 : 0, C.pezzo(q)) : q === 'fettaPane' || q === 'bruschetta' ? [2, 1, 0].map(i => C.g(vw * (.24 + i * .2), vh * .55, vh / 38, 0, C.pezzo(q))).join('') : s.fig ? C.g(vw / 2, vh / 2, 1.25, 0, C.pezzo(q)) : C.sparsi(q, 4, 5, vw, vh, .5, 12);
     o += ritaglio(X(a), Y(b), vw, vh, '#f7efdc', dentro) + `<rect x="${f1(X(a))}" y="${f1(Y(b))}" width="${f1(vw)}" height="${f1(vh)}" fill="none" stroke="#3b2a20" stroke-opacity=".35" stroke-width=".8"/>`;
   }
   o += (s.f2 || []).map(fascia).join('');
