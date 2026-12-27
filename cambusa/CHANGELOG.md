@@ -1,5 +1,9 @@
 # Novità
 
+## 0.3.5
+
+- Disegnate le confezioni dello speck Senfter e dello speck Recla, con le fette a vista.
+
 ## 0.3.4
 
 - Nuovo stile dei disegni: colori pieni, contorno e ombre nette.
