@@ -1,5 +1,9 @@
 # Novità
 
+## 0.3.8
+
+- Disegnate sette confezioni nuove: mozzarella Vallelata, Fiordifrutta pesca, zucchero Zefiro, mais Bonduelle, farina Caputo, Acchiappacolore e Listerine.
+
 ## 0.3.7
 
 - Disegnata la mozzarella senza lattosio Primia.

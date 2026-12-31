@@ -61,6 +61,7 @@ const S = [
   {r: /bella ?vita/, t: 'vasetto', c: '#1F8FCB', cop: '#1F8FCB', fa: '#E87722', b: W, i: 'pesca'},
   {r: /castelmagno/, t: 'spicchio'},
   {r: /primia .*mozzarella/, t: 'busta', w: 72, h: 66, c: '#E8791E', f: [[0, .1, W], [.92, 1, W]], b: [.24, W, '#B3202C', .5, 'Primia'], n: [.45, 'Senza lattosio', W], i: ['mozzarella', .7, 22]},
+  {r: /vallelata/, t: 'busta', w: 80, h: 78, c: '#FAFAF6', f: [[0, .11, '#E08A2C'], [.6, 1, '#DB8828'], [.95, 1, '#F2F1EC']], b: [.23, '#1F5A34', 0, .8], n: [.4, 'latte di bufala', '#D9661E'], i: ['mozzarella', .69, 28]},
   {r: /santa lucia/, t: 'busta', w: 68, h: 68, c: '#C8175F', q: [[0, .16], [.84, 1]], b: [.36, '#1F3F8F', W, .8], i: ['mozzarella', .64, 24]},
   // latte e bevande
   {r: /zymil .*magro|zymil magro/, t: 'latte', w: 40, h: 78, c: '#F2F3F6', f: [[.48, .92, '#FDFDFD'], [.78, .92, '#4F8F3A']], b: [.6, '#E8872A', 0, 1, 'Zymil'], n: [.72, 'Magro', '#4F8F3A'], tp: '#1F7F5A'},
@@ -91,6 +92,12 @@ const S = [
   {r: /bahlsen .*(choco|milk|latte)/, t: 'scatola', w: 74, h: 50, d: 13, c: '#6F95D9', n: [.24, 'PiCK UP!', W], i: ['pickup', .56, 25], b: [.88, W, 0, .6]},
   {r: /bahlsen/, t: 'scatola', w: 74, h: 50, d: 13, c: '#1F9AD0', diag: '#E8622A', n: [.24, 'PiCK UP!', W], i: ['pickup', .56, 25], b: [.88, W, 0, .6]},
   {r: /cameo/, t: 'scatola', w: 60, h: 80, c: '#1F3F78', q: [[0, .06]], b: [.17, '#1F3F78', W, .46], n: [.36, 'Ciobar', W], i: ['tazza', .68, 28, '#1FA0DC']},
+  {r: /rigoni .*pesca/, t: 'vetro', w: 52, h: 72, c: '#C48F22', f: [[.36, .9, '#FBFAF6', .1, .9], [.36, .46, '#E4606A', .1, .9]], b: [.54, '#A81F36', 0, .7, 'Rigoni'], n3: [.65, 'Fiordifrutta', '#1b1a18', 0, .5, .72], i: ['pesca', .79, 14], tp: '#F6F5F0'},
+  {r: /caputo .*farina/, t: 'busta', w: 56, h: 82, c: '#F7F6F3', f: [[.72, 1, '#D3222C'], [.42, .54, '#D3222C', 0, .1]], b: [.23, '#2B2320', '#F2BE2A', .72], n: [.43, 'Pizzeria', '#C8202F'], i: ['pizza', .68, 30], n3: [.88, 'tipo 00', '#FFFFFF', 0, .5, .8]},
+  {r: /bonduelle .*mais/, t: 'duelatte', w: 78, h: 44, d: 12, c: '#F5F0E4', ov: [.62, '#2E9BE0', .27], b: [.25, '#1F4A34', 0, .52], n: [.67, 'Mais', W, 0, .5, .36], i: ['chicchi', .4, 21, 0, .13], i2: ['chicchi', .62, 23, 0, .87]},
+  {r: /acchiappacolore/, t: 'scatola', w: 56, h: 80, d: 14, c: '#D3202A', f2: [[.42, .8, W, .14, .86], [.42, .46, '#8A3FA0', .14, .86], [.46, .5, '#2A78C8', .14, .86], [.5, .54, '#4FA83A', .14, .86], [.54, .58, '#F5D21E', .14, .86], [.58, .62, '#EE7A22', .14, .86]], b: [.13, W, '#A81822', .42, 'Grey'], n: [.31, 'Acchiappacolore', W, '#1F4FA0'], n3: [.71, '40 fogli', '#1F4FA0', 0, .5, .6]},
+  {r: /listerine/, t: 'flacone', w: 50, h: 96, c: '#4DBE93', f2: [[.28, .365, '#23272E', .1, .9], [.365, .405, '#1F9468', .1, .9], [.465, .715, '#EEF1F5', .09, .91], [.715, .745, '#BCC2C8', .09, .91], [.745, .78, '#259B70', .09, .91]], n2: [.322, 'classico', W], b: [.515, '#1b1a18', 0, .84], n: [.635, 'Denti e gengive', '#1F8A4C', 0, .5, .8], tp: '#23272E'},
+  {r: /eridania/, t: 'scatola', w: 54, h: 78, d: 18, c: '#1F5FB0', f: [[0, .25, '#C4202E']], ov: [.13, '#FFFFFF', .115], b: [.175, '#1b1a18', 0, .62], n: [.45, 'Zefiro', '#FFFFFF', 0, .5, .86], n3: [.61, 'extrafine', '#FFFFFF', 0, .5, .66], i: ['sale', .81, 22]},
   {r: /^hero\b/, t: 'vetro', w: 48, h: 66, c: '#4A1A32', f: [[.3, .82, '#FFFFFF'], [.76, .82, '#6FB8E5']], b: [.42, W, '#1F3F8F', .6], i: ['bosco', .64, 16], tp: '#6FB8E5'},
   {r: /tre marie/, t: 'trapezio', c: '#6F8F35', man: '#F4F1E6', b: '#3A241C'},
   {r: /stella choco/, t: 'busta', w: 52, h: 94, c: '#E9DDCF', v: [.05, .08, .95, .95], k: 'fioccoCioc', b: [.42, W, '#8A2A35', .74], n: [.6, 'Choco', W, '#8A2A35', .5, .7]},
@@ -176,7 +183,7 @@ function fronte(s, x, y, w, h, it, k) {
     o += ritaglio(X(a), Y(b), vw, vh, '#f7efdc', dentro) + `<rect x="${f1(X(a))}" y="${f1(Y(b))}" width="${f1(vw)}" height="${f1(vh)}" fill="none" stroke="#3b2a20" stroke-opacity=".35" stroke-width=".8"/>`;
   }
   o += (s.f2 || []).map(fascia).join('');
-  if (s.ov) o += `<ellipse cx="${f1(X(.5))}" cy="${f1(Y(s.ov[0] + .04))}" rx="${f1(w * .42)}" ry="${f1(h * .2)}" fill="${s.ov[1]}"/>`;
+  if (s.ov) o += `<ellipse cx="${f1(X(.5))}" cy="${f1(Y(s.ov[0] + .04))}" rx="${f1(w * .42)}" ry="${f1(h * (s.ov[2] || .2))}" fill="${s.ov[1]}"/>`;
   if (s.cerchio) o += `<circle cx="${f1(X(.5))}" cy="${f1(Y(s.cerchio[0]))}" r="${f1(w * .22)}" fill="${s.cerchio[1]}"/><circle cx="${f1(X(.5))}" cy="${f1(Y(s.cerchio[0]))}" r="${f1(w * .1)}" fill="${s.cerchio[2]}"/>`;
   for (const i of [s.i, s.i2, s.i3, s.i4]) if (i) { const cx = X(i[4] ?? .5), cy = Y(i[1]); if (i[3]) o += `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(i[2] * .66)}" fill="${i[3]}"/>`; o += extra(i[0] || k, cx, cy, i[2]) }
   if (s.goccia) { const cx = X(.5), cy = Y(.64); o += p_(`M${cx} ${cy - 13}C${cx - 13} ${cy + 2} ${cx - 9} ${cy + 12} ${cx} ${cy + 12}z`, s.goccia[0]) + p_(`M${cx} ${cy - 13}C${cx + 13} ${cy + 2} ${cx + 9} ${cy + 12} ${cx} ${cy + 12}z`, s.goccia[1]) + p_(`M${cx} ${cy - 13}C${cx - 13} ${cy + 2} ${cx - 9} ${cy + 12} ${cx} ${cy + 12}C${cx + 9} ${cy + 12} ${cx + 13} ${cy + 2} ${cx} ${cy - 13}z`, 'none', 'stroke="#fff" stroke-width="1.500"') }
@@ -192,6 +199,7 @@ const nome = n => String(n).replace(/\bn\.?\s*\d+.*/i, '').replace(/\(.*/, '').s
 function extra(k, x, y, w) {
   const z = w / 40, G = t => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${f1(z * 100) / 100})">${t}</g>`, petali = (n, c, a, b, d) => Array.from({length: n}, (_, i) => `<ellipse transform="rotate(${f1(i * 360 / n)})" cy="-${d}" rx="${a}" ry="${b}" fill="${c}"/>`).join('');
   if (k === 'panino') return G(p_('M-20 -3C-20 -17 20 -17 20 -3z', '#e3a04a', bordo('#e3a04a')) + p_('M-22 -3q5 7 11 1q5 7 11 0q5 7 11 0q6 6 11 -1v5h-44z', '#f0a3ac', bordo('#f0a3ac')) + p_('M-19 4H19V8Q19 13 13 13H-13Q-19 13-19 8z', '#d9923c', bordo('#d9923c')));
+  if (k === 'chicchi') return G([[-8, -14, 20], [5, -13, -25], [-13, -4, -15], [0, -3, 35], [12, -4, 10], [-7, 6, 5], [6, 7, -30], [-13, 15, 30], [1, 16, -10], [13, 15, 20]].map(([a, b, c]) => `<g transform="translate(${a} ${b}) rotate(${c})">` + p_('M-5 -4Q0 -7 5 -4L4 4Q0 6.500 -4 4z', '#f8c81c', bordo('#e0a512')) + '</g>').join(''));
   if (k === 'girasole') return G(petali(12, '#f7b81e', 4, 8, 12) + '<circle r="9" fill="#5a321a"/>');
   if (k === 'fiore') return G(`<g transform="translate(-10 4)">${petali(5, '#5f93d8', 4.5, 6, 6)}<circle r="3.500" fill="#fff"/></g><g transform="translate(10 -3) scale(1.100)">${petali(5, '#8fb8ec', 4.5, 6, 6)}<circle r="3.500" fill="#f7e08c"/></g>`);
   if (k === 'iris') return G('<path d="M0 18V2" stroke="#4c8a3a" stroke-width="2.500"/>' + p_('M0 4C-14 4-18 -4-14 -10C-8 -10-3 -5 0 0C3 -5 8 -10 14 -10C18 -4 14 4 0 4z', '#7a4fb5', bordo('#7a4fb5')) + p_('M0 0C-7 -6-6 -16 0 -19C6 -16 7 -6 0 0z', '#9a72d0', bordo('#9a72d0')) + '<path d="M0 1v-6" stroke="#f2cf3a" stroke-width="2.500" stroke-linecap="round"/>');
@@ -209,6 +217,7 @@ function sagoma(t, w, h) { // contorni, appoggiati a y=126 e centrati a x=50
     case 'pet': return `M43 ${y + 7}V${f1(y + h * .13)}C43 ${f1(y + h * .24)} ${x} ${f1(y + h * .22)} ${x} ${f1(y + h * .38)}V122q0 4 4 4H${X - 4}q4 0 4-4V${f1(y + h * .38)}C${X} ${f1(y + h * .22)} 57 ${f1(y + h * .24)} 57 ${f1(y + h * .13)}V${y + 7}z`;
     case 'latte': return `M41 ${y + 9}V${f1(y + h * .17)}C41 ${f1(y + h * .27)} ${x} ${f1(y + h * .25)} ${x} ${f1(y + h * .4)}V121q0 5 5 5H${X - 5}q5 0 5-5V${f1(y + h * .4)}C${X} ${f1(y + h * .25)} 59 ${f1(y + h * .27)} 59 ${f1(y + h * .17)}V${y + 9}z`;
     case 'vetro': return `M${x + 3} ${y + 8}H${X - 3}q3 3 3 7V120q0 6-6 6H${x + 6}q-6 0-6-6V${y + 15}q0-4 3-7z`;
+    case 'flacone': { const Y = v => f1(y + v * h); return `M42 ${Y(.19)}H58L${X - 7} ${Y(.225)}L${X} ${Y(.28)}V${Y(.42)}L${X - 4} ${Y(.46)}V${Y(.785)}L${X} ${Y(.82)}V${Y(.95)}L${X - 6} 126H${x + 6}L${x} ${Y(.95)}V${Y(.82)}L${x + 4} ${Y(.785)}V${Y(.46)}L${x} ${Y(.42)}V${Y(.28)}L${x + 7} ${Y(.225)}z` }
     case 'pouch': return `M${x + 9} ${y + 16}H${X - 9}L${X} 118q0 8-8 8H${x + 8}q-8 0-8-8z`;
     case 'gel': return `M${x + 9} ${y + 6}q0-6 6-6H${X - 15}q6 0 6 6L${X - 4} ${f1(y + h * .4)}Q${X} ${f1(y + h * .55)} ${X} ${f1(y + h * .7)}V120q0 6-6 6H${x + 6}q-6 0-6-6V${f1(y + h * .7)}Q${x} ${f1(y + h * .55)} ${x + 4} ${f1(y + h * .4)}z`;
     case 'spray': return `M44 ${f1(y + h * .22)}H56V${f1(y + h * .3)}Q${X} ${f1(y + h * .36)} ${X} ${f1(y + h * .48)}V121q0 5-5 5H${x + 5}q-5 0-5-5V${f1(y + h * .48)}Q${x} ${f1(y + h * .36)} 44 ${f1(y + h * .3)}z`;
@@ -230,6 +239,7 @@ function disegna(s, it, k) {
   const x = 50 - (s.w || 0) / 2, y = 126 - (s.h || 0);
   switch (s.t) {
     case 'scatola': return scatola(s, it, k);
+    case 'duelatte': { const q = 50 - s.w / 2 - s.d / 2, tondo = (a, b, g) => `<path d="M${f1(a)} ${b}a10 3.500 0 0 ${g} 20 0z" fill="#2f3336" ${H.BORDO}/>`, due = (b, g) => tondo(q + s.w * .13, b, g) + tondo(q + s.w * .87 - 20, b, g); return scatola(s, it, k) + due(126 - s.h, 1) + due(126, 0) }
     case 'vaschetta': return H.vaschetta(s.k || k || 'cotto', m, s.et, {fette: s.fette, s: s.s, passo: s.passo, testo: N});
     case 'spicchio': return null;
     case 'panetto': { const g = scatola({w: 72, h: 28, d: 20, c: s.c, n: s.n, f: [[0, 1, s.est, 0, .14], [0, 1, s.est, .86, 1]], b: m ? [.24, s.n[2], 0, .6] : 0}, it, k); return m ? g.replace('zz', '') : g }
@@ -256,6 +266,7 @@ function disegna(s, it, k) {
   if (s.t === 'zip') o += `<path d="M${x + 4} ${y + 9}H${x + s.w - 4}" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`;
   if (s.t === 'pet') o += s.alto ? cap(42, y - 1, 16, s.h * .15, tp) : cap(41.5, y, 17, 9, tp);
   if (s.bolle) o += [[42, 62], [56, 58], [46, 54], [54, 117], [44, 114]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.600" fill="#fff" stroke="#9fb8b5" stroke-width=".5"/>`).join('');
+  if (s.t === 'flacone') o += cap(41, y, 18, s.h * .2, tp, 2);
   if (s.t === 'latte') o += cap(39.5, y, 21, 11, tp);
   if (s.t === 'vetro') o += cap(x + 1, y - 3, s.w - 2, 12, tp, 2.5);
   if (s.t === 'pouch') o += R(45, y + 9, 10, 8, 0, '#eee') + cap(40, y - 1, 20, 11, tp, 3);
