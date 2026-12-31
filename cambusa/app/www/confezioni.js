@@ -60,6 +60,7 @@ const S = [
   {r: /scaldasole|teddi/, t: 'coppia', c: '#F7F7F2', cop: '#E4E7E0', man: '#FFFFFF', righe: '#7DB43C', b: '#1F3F7F', i: 'pera', n: ['Teddi', '#1F3F7F']},
   {r: /bella ?vita/, t: 'vasetto', c: '#1F8FCB', cop: '#1F8FCB', fa: '#E87722', b: W, i: 'pesca'},
   {r: /castelmagno/, t: 'spicchio'},
+  {r: /primia .*mozzarella/, t: 'busta', w: 72, h: 66, c: '#E8791E', f: [[0, .1, W], [.92, 1, W]], b: [.24, W, '#B3202C', .5, 'Primia'], n: [.45, 'Senza lattosio', W], i: ['mozzarella', .7, 22]},
   {r: /santa lucia/, t: 'busta', w: 68, h: 68, c: '#C8175F', q: [[0, .16], [.84, 1]], b: [.36, '#1F3F8F', W, .8], i: ['mozzarella', .64, 24]},
   // latte e bevande
   {r: /zymil .*magro|zymil magro/, t: 'latte', w: 40, h: 78, c: '#F2F3F6', f: [[.48, .92, '#FDFDFD'], [.78, .92, '#4F8F3A']], b: [.6, '#E8872A', 0, 1, 'Zymil'], n: [.72, 'Magro', '#4F8F3A'], tp: '#1F7F5A'},

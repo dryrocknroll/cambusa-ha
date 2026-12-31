@@ -1,5 +1,9 @@
 # Novità
 
+## 0.3.7
+
+- Disegnata la mozzarella senza lattosio Primia.
+
 ## 0.3.6
 
 - Disegnate 15 confezioni nuove, fra cui pasta fresca Piccinini e Rana, kefir Teddi, ricottine, stinco, patè, gallette e bruschetta.
