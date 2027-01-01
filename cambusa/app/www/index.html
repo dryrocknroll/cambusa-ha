@@ -10,6 +10,7 @@
 <link rel="icon" href="cambusa-192.png">
 <link rel="apple-touch-icon" href="cambusa-apple.png">
 <link rel="stylesheet" href="telefono.css">
+<script src="spesa/temi.js"></script>
 <script src="spesa/icone.js"></script>
 <script src="shim.js"></script>
 <script src="cibi.js"></script>
@@ -24,7 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* palette: Emerald Ripple #00AD84, Glass Fold #1D6755, Refracted Wave #8DDFCC, Matte Chrome #989E97, Studio White #EEEEEE */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1815);--ink:light-dark(#14211d,#eeeeee);--mute:light-dark(#58625c,#a9b2ab);--soft:light-dark(#eeeeee,#172521);--line:light-dark(#d6dad7,#2b3b35);--red:light-dark(#1d6755,#174f42);--basil:light-dark(#1d6755,#8ddfcc);--lemon:#00ad84;--x:light-dark(#c62828,#ff7b6e);--u:light-dark(#d86400,#ffa24d);--w:light-dark(#8a6d00,#f4d36a);--ok:light-dark(#1d6755,#8ddfcc)}
+:root{color-scheme:light dark;--x:light-dark(#c62828,#ff7b6e);--u:light-dark(#bd5200,#ffa24d);--w:light-dark(#8a6d00,#f4d36a)} /* gli altri colori arrivano dal tema: temi.js */
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
@@ -56,7 +57,7 @@ h1{font-size:clamp(38px,9vw,52px);font-weight:700;margin:6px 0 16px}
 .gs input:focus{outline:3px solid var(--lemon)}
 .gs button{position:absolute;right:4px;top:3px;width:44px;height:44px;border:0;background:none;font-size:24px;color:#6b655d}
 .big{min-height:48px;padding:0 18px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;font-weight:600}
-.big.main{background:var(--lemon);border-color:var(--lemon);color:#1b1a18}
+.big.main{background:var(--lemon);border-color:var(--lemon);color:var(--acT)}
 .views{display:flex;gap:4px;margin-top:18px;background:rgba(0,0,0,.18);border-radius:999px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .views::-webkit-scrollbar{display:none}
 .views a{flex:none;white-space:nowrap}
@@ -79,6 +80,7 @@ h1{font-size:clamp(38px,9vw,52px);font-weight:700;margin:6px 0 16px}
       <button class="big" id="addHand">Aggiungi a mano</button>
       <button class="big" id="addRcpt">Abbina lo scontrino</button>
       <button class="big" id="addDone">Finito o buttato</button>
+      <button class="big" type="button" onclick="TEMI.apri()">Temi</button>
     </div>
     <div class="gs"><input id="gq" type="search" placeholder="Cerca in tutta la casa: prodotto, marca, posto…" aria-label="Cerca in tutta la casa" autocomplete="off"><button id="gqX" type="button" aria-label="Cancella ricerca" hidden>×</button></div>
     <nav class="views" aria-label="Vista"><a href="#dispensa" id="vaDash">Dispensa</a><a href="#lista" id="vaLi">Lista <em id="liN"></em></a><a href="#calendario" id="vaCal">Calendario</a><a href="#tabella" id="vaTab">Tabella</a><a href="#spese" id="vaSp">Spese</a></nav>
@@ -121,9 +123,9 @@ section{padding:22px 0 6px}
 #casa.largo{flex-direction:row;gap:36px;align-items:flex-start}
 #casa svg{display:block;font-family:inherit}
 .cuc2{position:relative;flex:none;width:100%;max-width:560px;border-radius:20px;overflow:hidden}.largo .cuc2{width:min(560px,62%)}
-.cMuro{fill:light-dark(#d9f3ec,#20413a)}.cTerra{fill:light-dark(#c9cfca,#35443f)}.cBuio{fill:light-dark(#b9ddd2,#1b3830)}
+.cMuro{fill:var(--muro)}.cTerra{fill:var(--terra)}.cBuio{fill:var(--buio)}
 .zona{position:absolute;border:0;background:transparent;padding:0;border-radius:3px}
-.zona:hover,.rkb:hover{background:rgba(0,173,132,.24)}
+.zona:hover,.rkb:hover{background:color-mix(in srgb,var(--lemon) 26%,transparent)}
 .rks{display:flex;gap:16px;flex:1}.largo .rks{flex-direction:column;gap:18px}
 .rk{flex:1}.rkh{display:flex;justify-content:space-between;margin-bottom:8px}.rkh span{color:var(--mute)}
 .rkb{border:0;background:transparent;padding:0;display:block;width:100%;border-radius:20px;overflow:hidden;position:relative}
@@ -138,7 +140,7 @@ section{padding:22px 0 6px}
 .zoc .empty{margin-top:20px}
 .rip{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));row-gap:14px;margin-top:12px}
 .og{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column}
-.ogv{position:relative;display:block;margin:0 -.5px;padding:12px 4px 0;background:light-dark(#e6f3ef,#1b2c27);border-bottom:9px solid light-dark(#989e97,#4f5a54);box-shadow:inset 0 -3px 0 light-dark(#e6dcc4,#191613)}
+.ogv{position:relative;display:block;margin:0 -.5px;padding:12px 4px 0;background:var(--sh);border-bottom:9px solid var(--rip);box-shadow:inset 0 -3px 0 light-dark(#e6dcc4,#191613)}
 .ogv>svg{display:block;width:100%;max-height:170px;font-family:inherit;overflow:visible}
 .vini .ogv>svg{max-height:270px}
 .og:hover .ogv>svg,.og:focus-visible .ogv>svg{transform:translateY(-3px)}
@@ -455,7 +457,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 <style>
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;z-index:40;max-width:calc(100% - 32px);font-size:15px}
 .toast[hidden]{display:none}
-.toast button{background:none;border:0;color:light-dark(#8ddfcc,#1d6755);font-weight:700;min-height:44px;padding:0 10px}
+.toast button{background:none;border:0;color:var(--tl);font-weight:700;min-height:44px;padding:0 10px}
 </style>
 <style>
 .camb{width:100%;margin-bottom:8px;background:var(--basil);border-color:var(--basil);color:var(--bg);font-size:17px}

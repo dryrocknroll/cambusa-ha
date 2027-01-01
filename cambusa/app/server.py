@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -1355,7 +1355,7 @@ class AppHandler(UIHandler):
             if path == "/health":
                 self.send_json(200, {"ok": True, "version": VERSION})
                 return False
-            if path == "/spesa" or path.startswith("/spesa/") and path != "/spesa/icone.js":
+            if path == "/spesa" or path.startswith("/spesa/") and path not in ("/spesa/icone.js", "/spesa/temi.js"):
                 self.send_json(404, {"error": "Non trovato"})
                 return False
             return True

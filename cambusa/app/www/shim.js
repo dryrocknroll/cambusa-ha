@@ -14,7 +14,7 @@
   function collega() {
     if (chiedi) return;
     chiedi = document.createElement('div'); chiedi.id = 'cb-chiave';
-    chiedi.innerHTML = '<style>#cb-chiave{position:fixed;inset:0;z-index:99999;overflow:auto;background:light-dark(#eeeeee,#0a1210);color:light-dark(#14211d,#eeeeee);display:flex;align-items:center;justify-content:center;padding:20px;font:17px/1.4 Rubik,system-ui,sans-serif}#cb-chiave form{width:100%;max-width:420px;padding:24px;border-radius:20px;background:light-dark(#fff,#16231f)}#cb-chiave img{width:84px;height:84px;display:block;margin-bottom:16px}#cb-chiave h1{font-size:26px;margin:0 0 6px}#cb-chiave p{margin:0 0 14px;color:light-dark(#58625c,#a9b2ab)}#cb-chiave p.er{color:light-dark(#c62828,#ff7b6e);font-weight:600}#cb-chiave input,#cb-chiave button{box-sizing:border-box;width:100%;min-height:54px;border-radius:14px;font:inherit}#cb-chiave input{border:1.5px solid light-dark(#989e97,#4f5a54);padding:0 14px;margin-bottom:12px;background:none;color:inherit}#cb-chiave button{border:0;background:light-dark(#1d6755,#1f7a63);color:#fff;font-weight:650}</style><form><img src="cambusa-192.png" alt=""><h1>Collega il telefono</h1><p>Incolla la chiave di Cambusa. La trovi nel registro di Cambusa in Home Assistant, nella riga \u201cApp Cambusa\u201d, dopo <b>?k=</b>.</p>' + (errata ? '<p class="er" role="alert">Chiave non valida: controlla di averla copiata tutta.</p>' : '') + '<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave di Cambusa" placeholder="Chiave di Cambusa"><button>Collega</button></form>';
+    chiedi.innerHTML = '<style>#cb-chiave{position:fixed;inset:0;z-index:99999;overflow:auto;background:var(--pg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px;font:17px/1.4 Rubik,system-ui,sans-serif}#cb-chiave form{width:100%;max-width:420px;padding:24px;border-radius:20px;background:var(--cd)}#cb-chiave img{width:84px;height:84px;display:block;margin-bottom:16px}#cb-chiave h1{font-size:26px;margin:0 0 6px}#cb-chiave p{margin:0 0 14px;color:var(--mute)}#cb-chiave p.er{color:light-dark(#c62828,#ff7b6e);font-weight:600}#cb-chiave input,#cb-chiave button{box-sizing:border-box;width:100%;min-height:54px;border-radius:14px;font:inherit}#cb-chiave input{border:1.5px solid var(--rip);padding:0 14px;margin-bottom:12px;background:none;color:inherit}#cb-chiave button{border:0;background:var(--bt);color:#fff;font-weight:650}</style><form><img src="cambusa-192.png" alt=""><h1>Collega il telefono</h1><p>Incolla la chiave di Cambusa. La trovi nel registro di Cambusa in Home Assistant, nella riga \u201cApp Cambusa\u201d, dopo <b>?k=</b>.</p>' + (errata ? '<p class="er" role="alert">Chiave non valida: controlla di averla copiata tutta.</p>' : '') + '<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave di Cambusa" placeholder="Chiave di Cambusa"><button>Collega</button></form>';
     document.body.appendChild(chiedi);
     chiedi.querySelector('form').onsubmit = e => {
       e.preventDefault();
@@ -160,7 +160,7 @@
     document.documentElement.classList.add('cb-off');
     b.setAttribute('role', 'status');
     b.innerHTML = '<span style="flex:1 1 220px"><b></b><br><span></span></span>' +
-      '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#00ad84;color:#1b1a18;font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
+      '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:var(--lemon);color:var(--acT);font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
     b.querySelector('b').textContent = net ? 'Non sei collegato a casa' : 'Cambusa non risponde';
     b.querySelector('span span').textContent = (lastOk ? 'Vedi la dispensa ' + oraDi(lastOk) + '. ' : '') + 'Le modifiche non vengono salvate finché non torna il collegamento.';
     b.querySelector('button').onclick = () => { flash(); if (key && navigator.onLine) location.reload(); else tick() }; // nell'app, ricaricando torna il login se è scaduto
@@ -177,7 +177,7 @@
     if (st.docs > 0) return;
     const b = ensureBar(); b.dataset.mode = 'import';
     b.innerHTML = '<span style="flex:1 1 220px">Cambusa è vuota. Carica il file di backup della dispensa per iniziare.</span>' +
-      '<label style="background:#00ad84;color:#1b1a18;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer">Importa backup' +
+      '<label style="background:var(--lemon);color:var(--acT);border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer">Importa backup' +
       '<input type="file" accept=".json,application/json" hidden></label>';
     b.style.display = 'flex';
     b.querySelector('input').onchange = async e => {

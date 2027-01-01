@@ -1,5 +1,11 @@
 # Novità
 
+## 0.5.1
+
+- Nuova sezione Temi: Smeraldo (standard), Laguna, Palcoscenico, Velluto, Miele e Torii, in chiaro e scuro. La scelta resta sul dispositivo.
+- Anche i mobili della cucina seguono il tema.
+- Gli stessi temi anche in Spesa, dal pulsante con la tavolozza in alto.
+
 ## 0.5.0
 
 - Cambusa si installa come app sul telefono, con la sua icona e a schermo intero (porta 8767, chiave propria).

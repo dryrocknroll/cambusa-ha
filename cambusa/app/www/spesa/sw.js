@@ -1,6 +1,6 @@
 // Spesa: tiene in cache l'app per aprirla anche senza rete. I dati passano sempre dalla rete.
-const CACHE = 'spesa-v9';
-const SHELL = ['./', 'index.html', 'icone.js', 'manifest.webmanifest', 'spesa2-192.png', 'spesa2-512.png', 'spesa2-apple.png'];
+const CACHE = 'spesa-v10';
+const SHELL = ['./', 'index.html', 'icone.js', 'temi.js', 'manifest.webmanifest', 'spesa2-192.png', 'spesa2-512.png', 'spesa2-apple.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

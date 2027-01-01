@@ -2,8 +2,8 @@
 // Usa window.CB (dati) e CASA.disegno (prodotti di casa.js).
 (() => {
 'use strict';
-const K = '#17362d', F = n => Math.round(n * 10) / 10;
-const C = {em: '#00ad84', gf: '#1d6755', rw: '#8ddfcc', mc: '#989e97', sw: '#eeeeee', dentro: '#f4fbf9', ombra: '#d5ebe4'};
+const K = 'var(--k)', F = n => Math.round(n * 10) / 10;
+const C = {em: 'var(--m2)', gf: 'var(--m1)', rw: 'var(--m3)', mc: '#989e97', sw: '#eeeeee', dentro: '#f4fbf9', ombra: '#d5ebe4'}; // mobili: dal tema
 const di = z => CB.active().filter(i => i.location === z);
 const urgente = i => { const {l, n} = CB.level(i); return l === 'x' ? 2 : n >= 0 && n <= 3 ? 1 : 0 };
 const r = (x, y, w, h, f, q = 6, s = 2.4) => `<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" rx="${q}" fill="${f}"${s ? ` stroke="${K}" stroke-width="${s}"` : ''}/>`;
@@ -22,7 +22,7 @@ function fila(L, x0, x1, yb, h, largo = 76) {
 }
 // targhetta con nome, numero e, se serve, quanti sono da finire
 function targa(z, nome, x, y, w, scura, testo) {
-  const L = di(z), u = L.map(urgente), n = u.filter(Boolean).length, c = scura ? '#fff' : K, b = u.includes(2) ? '#c62828' : '#c75400';
+  const L = di(z), u = L.map(urgente), n = u.filter(Boolean).length, c = scura ? 'var(--mt)' : K, b = u.includes(2) ? '#c62828' : '#c75400';
   return `<text x="${F(x + 8)}" y="${F(y + 14.5)}" font-size="13" font-weight="650" fill="${c}">${nome}</text>` + (n ? `<circle cx="${F(x + w - 13)}" cy="${F(y + 10)}" r="9" fill="${b}" stroke="#fff" stroke-width="1.5"/><text x="${F(x + w - 13)}" y="${F(y + 14.300)}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>` : '') + `<text x="${F(x + w - (n ? 27 : 8))}" y="${F(y + 14.500)}" font-size="13" font-weight="500" fill="${c}" text-anchor="end">${L.length}</text>`;
 }
 const ZONE = {frigo: [10, 34, 112, 274], freezer: [10, 308, 112, 136], farine: [130, 34, 110, 94], pasta: [130, 128, 110, 84], salato: [130, 212, 110, 80], dolce: [130, 292, 110, 80], cantinetta: [240, 34, 110, 94], bevande: [240, 336, 110, 108]};
@@ -31,7 +31,7 @@ function scena() {
   const t = i => ICONE.tipo(i), FR = di('frigo'), fresco = i => ['salumi', 'carne', 'pesce'].includes(t(i)), orto = i => ['frutta', 'verdura'].includes(t(i)), alto = FR.filter(i => !fresco(i) && !orto(i));
   let o = `<rect width="${W}" height="${H}" class="cMuro"/><rect y="438" width="${W}" height="32" class="cTerra"/>` + p('M0 438H360', 'none', 2.4);
   // sopra i mobili: pianta, barattoli, tazza
-  o += p('M26 34c-9-8-12-15-9-21 7 2 10 9 10 17-1-12 2-20 9-24 5 8 2 17-6 24 4-8 11-12 18-10 0 8-7 13-17 14z', C.em, 2) + p('M18 32h22l-2.500-1z', C.gf, 2);
+  o += p('M26 34c-9-8-12-15-9-21 7 2 10 9 10 17-1-12 2-20 9-24 5 8 2 17-6 24 4-8 11-12 18-10 0 8-7 13-17 14z', '#00ad84', 2) + p('M18 32h22l-2.500-1z', C.gf, 2);
   o += r(148, 13, 19, 20, '#fff', 4, 2) + r(146, 9, 23, 6, C.em, 3, 2) + p('M152 24h11', 'none', 2, C.mc) + r(172, 18, 15, 15, C.rw, 4, 2) + r(170, 14, 19, 6, C.gf, 3, 2);
   o += p('M306 14h20v13q0 6-6 6h-8q-6 0-6-6z', '#fff', 2) + p('M326 17h4q4 0 4 5t-4 5h-4', 'none', 2) + p('M312 10q-3-3 0-6M319 10q-3-3 0-6', 'none', 1.8, C.mc);
   // piedini e ombra
@@ -80,7 +80,7 @@ function sotto(z) {
     const a = L.filter((_, i) => i % 2), b = L.filter((_, i) => i % 2 === 0);
     o += fila(a, 22, 148, 57, 46) + r(10, 57, 150, 7, C.gf, 2, 2) + fila(b, 22, 148, 107, 42) + r(10, 107, 150, 7, C.gf, 2, 2);
   } else {
-    o += p('M14 128V62a71 52 0 0 1 142 0v66z', '#2b7f69', 2.4) + p('M24 128V64a61 44 0 0 1 122 0v64z', '#17503f', 2);
+    o += p('M14 128V62a71 52 0 0 1 142 0v66z', 'var(--m1)', 2.4) + p('M24 128V64a61 44 0 0 1 122 0v64z', 'color-mix(in srgb,var(--m1) 72%,#000)', 2);
     o += fila(L, 28, 142, 110, 74, 48) + r(18, 110, 134, 8, C.mc, 2, 2);
   }
   return svg(w, h, o);
