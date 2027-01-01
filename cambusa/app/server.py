@@ -25,14 +25,14 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.4.4"
+VERSION = "0.5.0"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
 MCP_PORT = int(os.environ.get("CAMBUSA_MCP_PORT", "8765"))
 SPESA_PORT = int(os.environ.get("CAMBUSA_SPESA_PORT", "8766"))
+APP_PORT = int(os.environ.get("CAMBUSA_APP_PORT", "8767"))
 SPESA_DIR = os.path.join(WWW_DIR, "spesa")
-AVVIO_DIR = os.path.join(WWW_DIR, "avvio")  # icona per il telefono che apre Cambusa nell'app di Home Assistant
 # In produzione l'interfaccia risponde solo al proxy ingress di Home Assistant.
 INGRESS_IPS = {"172.30.32.2"}
 DEV = os.environ.get("CAMBUSA_DEV") == "1"
@@ -78,7 +78,7 @@ def load_options():
         pass
     except Exception as e:  # pragma: no cover
         log("Opzioni illeggibili:", e)
-    for k in ("anthropic_api_key", "model", "model_fast", "mcp_token", "spesa_key"):
+    for k in ("anthropic_api_key", "model", "model_fast", "mcp_token", "spesa_key", "cambusa_key"):
         env = os.environ.get("CAMBUSA_" + k.upper())
         if env:
             opt[k] = env
@@ -96,6 +96,7 @@ def load_options():
                 f.write(tok)
     opt["mcp_token"] = tok
     opt["spesa_key"] = _secret(opt.get("spesa_key"), "spesa_key.txt")
+    opt["cambusa_key"] = _secret(opt.get("cambusa_key"), "cambusa_key.txt")
     opt["model"] = (opt.get("model") or "claude-sonnet-5-5").strip()
     opt["model_fast"] = (opt.get("model_fast") or "claude-haiku-5-5").strip()
     return opt
@@ -1171,6 +1172,7 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=ut
 class Base(BaseHTTPRequestHandler):
     server_version = "Cambusa/" + VERSION
     protocol_version = "HTTP/1.1"
+    extra_static = {}
 
     def log_message(self, fmt, *args):
         if DEV:
@@ -1206,6 +1208,8 @@ class Base(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in self.extra_static.items():
+            self.send_header(k, v)
         if p.endswith("sw.js"):
             self.send_header("Service-Worker-Allowed", "./")
         self.end_headers()
@@ -1335,6 +1339,44 @@ class UIHandler(Base):
             return self.send_json(500, {"error": "Errore interno"})
 
 
+class AppHandler(UIHandler):
+    """Cambusa come app sul telefono: pagine libere (sono solo codice), dati protetti dalla chiave di Cambusa.
+
+    Da fuori casa va pubblicata solo dietro un tunnel con login (es. Cloudflare Access); la chiave è una
+    seconda protezione. Backup, ripristino e richieste a Claude restano disponibili solo da Home Assistant.
+    """
+
+    extra_static = {"X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'"}
+    MAX_RICHIESTA = 1024 * 1024
+
+    def allowed(self):
+        path = urlparse(self.path).path
+        if not path.startswith("/api/"):
+            if path == "/health":
+                self.send_json(200, {"ok": True, "version": VERSION})
+                return False
+            if path == "/spesa" or path.startswith("/spesa/") and path != "/spesa/icone.js":
+                self.send_json(404, {"error": "Non trovato"})
+                return False
+            return True
+        if int(self.headers.get("Content-Length") or 0) > self.MAX_RICHIESTA:
+            self.close_connection = True
+            self.send_json(413, {"error": "Richiesta troppo grande"})
+            return False
+        given = self.headers.get("X-Cambusa-Key") or ""
+        if not given or not hmac.compare_digest(given.encode(), self.server.app.opt["cambusa_key"].encode()):
+            self.close_connection = True
+            time.sleep(0.5)
+            self.send_json(401, {"error": "Chiave di Cambusa mancante o errata"})
+            return False
+        parts = [p for p in path[5:].split("/") if p]
+        ok = parts in (["rev"], ["status"]) or len(parts) == 2 and parts[0] == "col" or len(parts) == 3 and parts[0] == "doc"
+        if not ok:
+            self.close_connection = True
+            self.send_json(403, {"error": "Questa funzione è disponibile solo da Home Assistant"})
+        return ok
+
+
 class MCPHandler(Base):
     def authorized(self):
         tok = self.server.app.opt["mcp_token"]
@@ -1355,30 +1397,10 @@ class MCPHandler(Base):
         self.send_json(401, {"error": "Token non valido"})
         return False
 
-    def avvio(self, rel):
-        """Pagina pubblica senza dati: solo l'icona e il collegamento all'app di Home Assistant."""
-        if rel not in ("", "index.html"):
-            return self.static_from(AVVIO_DIR, rel)
-        host = os.environ.get("HOSTNAME", "")
-        slug = host.replace("-", "_") if re.fullmatch(r"[0-9a-z]+-cambusa", host) else "cbfafcdc_cambusa"
-        with open(os.path.join(AVVIO_DIR, "index.html"), encoding="utf-8") as f:
-            raw = f.read().replace("__SLUG__", slug).encode()
-        self.send_response(200)
-        for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(raw))),
-                     ("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff"),
-                     ("Referrer-Policy", "no-referrer")):
-            self.send_header(k, v)
-        self.end_headers()
-        self.wfile.write(raw)
-
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/health":
             return self.send_json(200, {"ok": True, "version": VERSION})
-        if path == "/app":
-            return self.redirect("/app/")
-        if path.startswith("/app/"):
-            return self.avvio(path[5:])
         if self.authorized():
             self.send_json(405, {"error": "Usa POST"}, {"Allow": "POST"})
 
@@ -1505,11 +1527,13 @@ class App:
         self.serve(UIHandler, UI_PORT)
         self.serve(MCPHandler, MCP_PORT)
         self.serve(SpesaHandler, SPESA_PORT)
+        self.serve(AppHandler, APP_PORT)
         threading.Thread(target=self.routine_loop, daemon=True).start()
         log(f"Cambusa {VERSION} avviata. Documenti: {self.store.count()}. "
             f"Claude per foto e scontrini: {'attivo' if self.opt.get('anthropic_api_key') else 'non configurato'}.")
         log(f"Connettore MCP: http://<indirizzo-di-home-assistant>:{MCP_PORT}/mcp/{self.opt['mcp_token']}")
         log(f"App Spesa: http://<indirizzo-di-home-assistant>:{SPESA_PORT}/?k={self.opt['spesa_key']}")
+        log(f"App Cambusa: http://<indirizzo-di-home-assistant>:{APP_PORT}/?k={self.opt['cambusa_key']}")
         while True:
             time.sleep(3600)
 

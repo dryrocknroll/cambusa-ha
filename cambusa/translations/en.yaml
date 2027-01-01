@@ -14,6 +14,10 @@ configuration:
   spesa_key:
     name: Shopping app key
     description: Leave empty to generate one automatically (shown in the log at startup, "App Spesa" line).
+  cambusa_key:
+    name: Cambusa app key
+    description: Leave empty to generate one automatically (shown in the log at startup, "App Cambusa" line).
 network:
   8765/tcp: MCP connector for Claude and Assist
   8766/tcp: Shopping list app for phones
+  8767/tcp: Cambusa app for phones

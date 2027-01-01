@@ -52,3 +52,12 @@ L'installazione come app e il funzionamento offline richiedono HTTPS, quindi un 
 casa tramite tunnel (per esempio Cloudflare Tunnel con Cloudflare Access davanti). Non aprire la
 porta `8766` direttamente su internet. Chi conosce la chiave può modificare la lista: non condividerla
 se non con chi fa la spesa con te.
+
+## App Cambusa (telefoni)
+
+Sulla porta `8767` Cambusa si può installare come app, con la sua icona. I dati sono protetti da una chiave
+diversa da quella della Spesa: la trovi nel **Registro** alla riga "App Cambusa". Da fuori casa pubblicala solo
+con un tunnel HTTPS e un login davanti (per esempio Cloudflare Access), mai aprendo la porta sul router.
+
+Da qui si vedono e si modificano prodotti, lista, consumi e spese. Backup, ripristino, foto e scontrini letti
+da Claude restano disponibili solo aprendo Cambusa da Home Assistant.

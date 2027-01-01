@@ -5,8 +5,27 @@
   const url = p => new URL('api/' + p, base).toString();
   const enc = encodeURIComponent;
 
+  /* ---------- app sul telefono: chiave personale, arriva una volta e resta salvata ---------- */
+  const INGRESS = /\/hassio_ingress\//.test(location.pathname);
+  const ls = v => { try { if (v === undefined) return localStorage.getItem('cambusa.key') || ''; localStorage.setItem('cambusa.key', v) } catch (e) { } return v || '' };
+  const qk = new URLSearchParams(location.search).get('k');
+  if (qk) { ls(qk); history.replaceState(null, '', location.pathname + location.hash) }
+  let key = INGRESS ? '' : qk || ls(), chiedi = null, errata = false;
+  function collega() {
+    if (chiedi) return;
+    chiedi = document.createElement('div'); chiedi.id = 'cb-chiave';
+    chiedi.innerHTML = '<style>#cb-chiave{position:fixed;inset:0;z-index:99999;overflow:auto;background:light-dark(#eeeeee,#0a1210);color:light-dark(#14211d,#eeeeee);display:flex;align-items:center;justify-content:center;padding:20px;font:17px/1.4 Rubik,system-ui,sans-serif}#cb-chiave form{width:100%;max-width:420px;padding:24px;border-radius:20px;background:light-dark(#fff,#16231f)}#cb-chiave img{width:84px;height:84px;display:block;margin-bottom:16px}#cb-chiave h1{font-size:26px;margin:0 0 6px}#cb-chiave p{margin:0 0 14px;color:light-dark(#58625c,#a9b2ab)}#cb-chiave p.er{color:light-dark(#c62828,#ff7b6e);font-weight:600}#cb-chiave input,#cb-chiave button{box-sizing:border-box;width:100%;min-height:54px;border-radius:14px;font:inherit}#cb-chiave input{border:1.5px solid light-dark(#989e97,#4f5a54);padding:0 14px;margin-bottom:12px;background:none;color:inherit}#cb-chiave button{border:0;background:light-dark(#1d6755,#1f7a63);color:#fff;font-weight:650}</style><form><img src="cambusa-192.png" alt=""><h1>Collega il telefono</h1><p>Incolla la chiave di Cambusa. La trovi nel registro di Cambusa in Home Assistant, nella riga \u201cApp Cambusa\u201d, dopo <b>?k=</b>.</p>' + (errata ? '<p class="er" role="alert">Chiave non valida: controlla di averla copiata tutta.</p>' : '') + '<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chiave di Cambusa" placeholder="Chiave di Cambusa"><button>Collega</button></form>';
+    document.body.appendChild(chiedi);
+    chiedi.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      let v = chiedi.querySelector('input').value.trim(); const m = v.match(/[?&]k=([^&#\s]+)/); if (m) v = decodeURIComponent(m[1]);
+      if (!v) return;
+      key = v; errata = true; ls(v); chiedi.remove(); chiedi = null; fails = 0; const rb = document.getElementById('cbRestore'); if (rb) rb.remove(); tick(true);
+    };
+  }
+
   async function api(p, opts = {}) {
-    const o = { ...opts, headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } };
+    const o = { ...opts, headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'X-Cambusa-Key': key } : {}), ...(opts.headers || {}) } };
     const write = o.method && o.method !== 'GET';
     if (write && !wasOnline) { flash(); throw new Error('Non collegato a casa: modifica non salvata') }
     // fuori casa le richieste restano appese: dopo un po' si considerano perse (Claude ha bisogno di più tempo)
@@ -19,6 +38,7 @@
     const t = await r.text();
     let j = null;
     try { j = t ? JSON.parse(t) : null } catch (e) { }
+    if (r.status === 401) { const e = new Error('Chiave di Cambusa da inserire'); e.chiave = true; if (document.body) collega(); throw e }
     if (!r.ok) { const e = new Error((j && j.error) || ('Errore ' + r.status)); if (j && j.error) e.srv = true; throw e }
     return j;
   }
@@ -48,7 +68,7 @@
       const r = await api('rev');
       if (force || r.rev !== rev) { rev = r.rev; await Promise.all([...watchers].map(load)) }
       fails = 0; lastOk = new Date(); online(true);
-    } catch (e) { if (++fails > 1 || !navigator.onLine || !wasOnline) online(false, !!e.net) } finally { busy = false }
+    } catch (e) { if (e.chiave) return; if (++fails > 1 || !navigator.onLine || !wasOnline) online(false, !!e.net) } finally { busy = false }
   }
   function schedule() {
     clearTimeout(timer);
@@ -143,7 +163,7 @@
       '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#00ad84;color:#1b1a18;font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
     b.querySelector('b').textContent = net ? 'Non sei collegato a casa' : 'Cambusa non risponde';
     b.querySelector('span span').textContent = (lastOk ? 'Vedi la dispensa ' + oraDi(lastOk) + '. ' : '') + 'Le modifiche non vengono salvate finché non torna il collegamento.';
-    b.querySelector('button').onclick = () => { flash(); tick() };
+    b.querySelector('button').onclick = () => { flash(); if (key && navigator.onLine) location.reload(); else tick() }; // nell'app, ricaricando torna il login se è scaduto
     b.style.display = 'flex';
   }
   function flash() { // richiama l'attenzione sull'avviso quando si prova a salvare
@@ -193,6 +213,6 @@
       } catch (err) { b.textContent = 'Ripristino non riuscito: ' + err.message; b.dataset.mode = ''; setTimeout(() => { b.style.display = 'none' }, 6000) }
     };
   }
-  function boot() { offerImport(); addRestore(); }
+  function boot() { if (key) return; offerImport(); addRestore(); } // backup e ripristino solo da Home Assistant
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

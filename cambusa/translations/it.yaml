@@ -14,6 +14,10 @@ configuration:
   spesa_key:
     name: Chiave dell'app Spesa
     description: Lascia vuoto per generarne una automatica (la trovi nel registro all'avvio, nella riga "App Spesa").
+  cambusa_key:
+    name: Chiave dell'app Cambusa
+    description: Lascia vuoto per generarne una automatica (la trovi nel registro all'avvio, nella riga "App Cambusa").
 network:
   8765/tcp: Connettore MCP per Claude e Assist
   8766/tcp: App Spesa per i telefoni
+  8767/tcp: App Cambusa per i telefoni

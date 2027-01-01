@@ -1,5 +1,11 @@
 # Novità
 
+## 0.5.0
+
+- Cambusa si installa come app sul telefono, con la sua icona e a schermo intero (porta 8767, chiave propria).
+- Da quell'app restano bloccati backup, ripristino, foto e scontrini: si usano da Home Assistant.
+- Tolta la pagina pubblica `/app/` con la sola icona.
+
 ## 0.4.4
 
 - Connettore: cambusa_consuma accetta "pezzi" (bustine, capsule, vasetti, lavaggi, uova) e aggiorna il "ne restano N" nel formato; a zero segna finito.
