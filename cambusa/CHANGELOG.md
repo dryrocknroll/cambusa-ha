@@ -1,5 +1,9 @@
 # Novità
 
+## 0.4.3
+
+- Icona di Spesa: una spunta gialla, come la bottiglia nell'icona di Cambusa.
+
 ## 0.4.2
 
 - Icone nuove: lista puntata su verde scuro per Spesa, mobile della dispensa per Cambusa.
