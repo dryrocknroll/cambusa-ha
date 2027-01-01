@@ -1,5 +1,13 @@
 # Novità
 
+## 0.4.4
+
+- Connettore: cambusa_consuma accetta "pezzi" (bustine, capsule, vasetti, lavaggi, uova) e aggiorna il "ne restano N" nel formato; a zero segna finito.
+- Se il prodotto ha un consumo ricorrente attivo non scala due volte e dice quanti ne restano.
+- Se non si sa quanti pezzi restano, risponde che va chiesto.
+- Icona di Cambusa per il telefono, che apre la dispensa nell'app di Home Assistant.
+- L'icona di Spesa ha un nome di file nuovo, così i telefoni si accorgono che è cambiata.
+
 ## 0.4.3
 
 - Icona di Spesa: una spunta gialla, come la bottiglia nell'icona di Cambusa.

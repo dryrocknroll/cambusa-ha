@@ -25,13 +25,14 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.4.3"
+VERSION = "0.4.4"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
 MCP_PORT = int(os.environ.get("CAMBUSA_MCP_PORT", "8765"))
 SPESA_PORT = int(os.environ.get("CAMBUSA_SPESA_PORT", "8766"))
 SPESA_DIR = os.path.join(WWW_DIR, "spesa")
+AVVIO_DIR = os.path.join(WWW_DIR, "avvio")  # icona per il telefono che apre Cambusa nell'app di Home Assistant
 # In produzione l'interfaccia risponde solo al proxy ingress di Home Assistant.
 INGRESS_IPS = {"172.30.32.2"}
 DEV = os.environ.get("CAMBUSA_DEV") == "1"
@@ -406,6 +407,134 @@ class Pantry:
                 added = self.add_to_list(it, "finito")
         return {"scritture": res, "finito": fin, "aggiunto_alla_spesa": added["name"] if added else None}
 
+    # -- consumo a pezzi (bustine, capsule, vasetti, lavaggi) --
+    RESTANO = re.compile(r"\bne\s+rest(?:ano|a|avano|ava)(\s+(?:circa\s+)?)(\d+)(\s+[a-zàèéìòù]+)?", re.I)
+    PEZZI = (r"bustin[ae]|buste|filtri|capsul[ae]|cialde|vasett[io]|lavagg[io]|pezz[io]|pz|stick|uov[ao]|panini|"
+             r"lattin[ae]|bottigli[ae]|fogli|biscotti|pucce|fette|merendin[ae]|porzioni|cubetti|rotoli|compresse|"
+             r"pastiglie|tabs|sacchetti|limoni|pouch|brioche|piadine|hamburger")
+    UNO = {"bustine": "bustina", "capsule": "capsula", "cialde": "cialda", "vasetti": "vasetto", "lavaggi": "lavaggio",
+           "pezzi": "pezzo", "uova": "uovo", "lattine": "lattina", "bottiglie": "bottiglia", "fogli": "foglio",
+           "biscotti": "biscotto", "limoni": "limone", "panini": "panino", "filtri": "filtro", "fette": "fetta",
+           "merendine": "merendina", "porzioni": "porzione", "cubetti": "cubetto", "rotoli": "rotolo"}
+    PIU = {v: k for k, v in UNO.items()}
+
+    @classmethod
+    def _restano_testo(cls, n, spazio=" ", parola=""):
+        w = parola.strip()
+        if w:
+            w = " " + (cls.UNO if n == 1 else cls.PIU).get(w.lower(), w)
+        return f"ne resta{'' if n == 1 else 'no'}{spazio}{n}{w}"
+
+    def _contenuto(self, it):
+        """Pezzi di una confezione intera, se il formato lo dice: "6 panini", "scatola da 50". Altrimenti None."""
+        f = self.RESTANO.sub(" ", str(it.get("format") or ""))
+        if re.match(r"limoni?\b", norm(it.get("name"))) and re.search(r"\d+\s*limoni", f, re.I):
+            return max(1, round(self.pack_units(it, 1)))
+        m = (re.search(r"\b(\d+)\s*(?:" + self.PEZZI + r")\b", f, re.I)
+             or re.search(r"\b(?:scatola|confezione|pacco|astuccio)\s+da\s+(\d+)\b(?!\s*(?:g|gr|kg|ml|cl|l|cm|m)\b)(?!\s*x)", f, re.I))
+        return int(m.group(1)) or None if m else None
+
+    def _abitudine(self, it, item_id, attiva):
+        """L'abitudine di questo prodotto. Se attiva vale anche per un'altra confezione uguale (es. la scorta in garage)."""
+        altra = None
+        for r in self.s.list("routines"):
+            v = r["data"]
+            try:
+                on = not v.get("paused") and float(v.get("perDay") or 0) > 0
+            except Exception:
+                on = False
+            if on != attiva:
+                continue
+            if v.get("itemId") == item_id:
+                return r
+            d = self.s.get("items", v.get("itemId")) if ID_RE.match(str(v.get("itemId") or "")) else None
+            if not attiva or not d:
+                continue
+            lim = all(re.match(r"limoni?\b", norm(x.get("name"))) and x.get("category") == "frutta" for x in (it, d["data"]))
+            if lim or (norm(d["data"].get("name")) == norm(it.get("name"))
+                       and norm(d["data"].get("brand")) == norm(it.get("brand"))):
+                altra = altra or r
+        return altra
+
+    def consume_pieces(self, item_id, n, discarded=False):
+        d = self.s.get("items", item_id)
+        if not d:
+            raise BadRequest(f"Prodotto {item_id} non trovato")
+        it, nome = d["data"], d["data"].get("name") or "Prodotto"
+        if (it.get("status") or "active") != "active":
+            raise BadRequest(f"{nome} non è attivo (stato: {it.get('status')})")
+        if isinstance(n, bool) or float(n) != int(float(n)) or float(n) < 1:
+            raise BadRequest("pezzi deve essere un numero intero, da 1 in su")
+        n = int(float(n))
+        num = lambda x: str(int(x)) if float(x) == int(x) else str(round(x, 1)).replace(".", ",")
+
+        r = self._abitudine(it, item_id, True)
+        if r:
+            v = r["data"]
+            c = self.s.get("items", v["itemId"])
+            left = self.units_left(c["data"], v) if c and (c["data"].get("status") or "active") == "active" else 0
+            u = v.get("unit") or "pezzi"
+            return {"scalato": False, "gia_contato": True, "restano": round(left, 1), "unita": u,
+                    "messaggio": f"{nome}: già contato dall'abitudine ({num(float(v['perDay']))} al giorno). "
+                                 f"Restano {num(left)} {u}."}
+
+        f, q = str(it.get("format") or ""), max(1, int(float(it.get("qty") or 1)))
+        m, tot, pausa = self.RESTANO.search(f), self._contenuto(it), self._abitudine(it, item_id, False)
+        intera = not it.get("opened") and float(it.get("portion") if it.get("portion") is not None else 1) >= 1
+        if m:
+            c = int(m.group(2))
+        elif pausa:
+            pp = max(1.0, float(pausa["data"].get("perPack") or 1))
+            c = int(round(self.units_left(it, pausa["data"]) - (q - 1) * pp))
+        elif tot and intera:
+            c = tot
+        else:
+            return {"scalato": False, "da_chiedere": True, "id": item_id, "version": d["version"], "formato": f or None,
+                    "messaggio": f"{nome}: non so quanti pezzi restano, va chiesto. Chiedi quanti ne restano adesso e poi "
+                                 "scrivilo con cambusa_scrivi (merge su items/<id>, campo format): "
+                                 f"\"{f + ' ' if f else ''}(ne restano N)\"."}
+        t, now, left = ymd(today()), int(time.time() * 1000), max(0, c - n)
+        ops, fin, added = [], left == 0, None
+        pulito = re.sub(r"\s*[(,]?\s*" + self.RESTANO.pattern + r"\s*\)?", "", f, flags=re.I).strip(" ,")
+        if fin:
+            uno = dict(it, qty=1, status="discarded" if discarded else "consumed", doneAt=t, doneTs=now)
+            if q > 1:
+                nid = new_id(str(it.get("id") or "x").split("-")[0][:8] + "-")
+                ops = [{"op": "set", "path": f"items/{item_id}", "ifVersion": d["version"],
+                        "data": dict(it, qty=q - 1, opened=False, openedAt="", portion=1, format=pulito)},
+                       {"op": "set", "path": f"items/{nid}", "data": dict(uno, id=nid)}]
+            else:
+                ops = [{"op": "set", "path": f"items/{item_id}", "data": uno, "ifVersion": d["version"]}]
+        else:
+            if m:
+                nf = f[:m.start()] + self._restano_testo(left, m.group(1), m.group(3) or "") + f[m.end():]
+            else:
+                nf = (f"{f} ({self._restano_testo(left)})" if f else self._restano_testo(left))
+            p = float(it.get("portion") if it.get("portion") is not None else 1)
+            p = min(1, max(0.25, round(left / tot * 4) / 4)) if tot else min(p, 0.25) if left <= 3 else p
+            aperto = dict(it, format=nf, opened=True, portion=p,
+                          openedAt=it.get("openedAt") if it.get("opened") and parse_day(it.get("openedAt")) else t)
+            if q > 1 and intera and not m:  # più confezioni chiuse: ne apre una sola
+                nid = new_id(str(it.get("id") or "x").split("-")[0][:8] + "-")
+                ops = [{"op": "set", "path": f"items/{item_id}", "data": dict(it, qty=q - 1), "ifVersion": d["version"]},
+                       {"op": "set", "path": f"items/{nid}", "data": dict(aperto, id=nid, qty=1)}]
+            else:
+                ops = [{"op": "set", "path": f"items/{item_id}", "data": aperto, "ifVersion": d["version"]}]
+        if pausa:
+            v = pausa["data"]
+            ops.append({"op": "set", "path": f"routines/{pausa['id']}", "ifVersion": pausa["version"],
+                        "data": dict(v, unitsLeft=max(0, left + (q - 1) * float(v.get("perPack") or 1)))})
+        res = self.s.write(ops)
+        if fin and q == 1 and not [x for x in self.items("active") if norm(x["data"].get("name")) == norm(it.get("name"))]:
+            added = self.add_to_list(it, "finito")
+        msg = f"{nome}: " + ("finito" if fin and q == 1 else f"finita una confezione, ne resta{'' if q == 2 else 'no'} {q - 1}"
+                             if fin else self._restano_testo(left, parola=(m.group(3) if m else "") or "")
+                             + (f", più {q - 1} confezion{'e chiusa' if q == 2 else 'i chiuse'}" if q > 1 else ""))
+        if n > c:
+            msg += f" (ne risultavano solo {c})"
+        return {"scalato": True, "restano": left, "finito": fin and q == 1, "messaggio": msg + ".", "scritture": res,
+                "aggiunto_alla_spesa": added["name"] if added else None}
+
     # -- abitudini giornaliere (tè, detersivi…): prima girava nel browser --
     @staticmethod
     def sync_item(it, r, left):
@@ -469,7 +598,7 @@ class Pantry:
     def with_count(it, left):
         """Aggiorna il numero scritto nel formato, se c'è: "ne restano 5 limoni"."""
         f, k = str(it.get("format") or ""), str(int(-(-left // 1)))
-        g = re.sub(r"(ne rest\w+\s+)\d+", lambda m: m.group(1) + k, f, flags=re.I)
+        g = Pantry.RESTANO.sub(lambda m: Pantry._restano_testo(int(k), m.group(1), m.group(3) or ""), f)
         if g == f and re.match(r"limoni?\b", norm(it.get("name"))):
             g = re.sub(r"\d+(\s*limoni)", lambda m: k + m.group(1), f, flags=re.I)
         return dict(it, format=g) if g != f else it
@@ -642,7 +771,7 @@ MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MCP_INSTRUCTIONS = (
     "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, dispensa salato, pasta e riso, farine e torte, acqua latte e bevande, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
     "lista della spesa, abitudini giornaliere e scontrini. Per le domande veloci usa cambusa_riepilogo "
-    "e cambusa_cerca; per consumare o buttare usa cambusa_consuma; per la lista usa cambusa_lista_spesa; "
+    "e cambusa_cerca; per consumare o buttare usa cambusa_consuma (pezzi per bustine, capsule, vasetti, lavaggi; quantita per la confezione o una sua parte); per la lista usa cambusa_lista_spesa; "
     "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
     "Il cibo fatto in casa non va mai messo nella lista della spesa. Rispondi in italiano."
 )
@@ -673,12 +802,21 @@ TOOLS = [
              "limite": {"type": "integer", "minimum": 1, "maximum": 500},
          }),
     tool("cambusa_consuma",
-         "Segna un prodotto come consumato o buttato, del tutto o in parte. 'quantita' è la frazione di UNA "
-         "confezione (1 = intera, 0.5 = metà, 0.25 = un quarto). Se il prodotto ha più confezioni chiuse, ne apre "
-         "una sola. Quando un prodotto finisce lo aggiunge alla lista della spesa (tranne il fatto in casa).",
+         "Segna un prodotto come consumato o buttato, del tutto o in parte. Usa UNO solo tra 'pezzi' e 'quantita'. "
+         "PEZZI: quando la persona dice un numero di unità contenute nella confezione, come bustine, capsule, vasetti, "
+         "lavaggi, uova, biscotti (\"ho usato due bustine di tè\" = pezzi 2). Non convertirlo mai in frazione. "
+         "QUANTITA: quando parla della confezione intera o di una sua parte (\"ho finito la pasta\" = 1, \"metà "
+         "passata\" = 0.5, \"un quarto\" = 0.25). Con 'pezzi' leggi 'messaggio' nella risposta e riferiscilo: "
+         "gia_contato = il prodotto ha un consumo abituale che scala da solo, è tutto a posto, non fare altro e non "
+         "aggiungere note; da_chiedere = non si sa quanti ne restano, chiedilo alla persona; altrimenti dice quanti "
+         "ne restano. Se il prodotto ha più confezioni chiuse, ne apre una sola. Quando un prodotto finisce lo "
+         "aggiunge alla lista della spesa (tranne il fatto in casa).",
          {
              "id": {"type": "string"},
-             "quantita": {"type": "number", "minimum": 0.25, "maximum": 1, "description": "Predefinito 1"},
+             "quantita": {"type": "number", "minimum": 0.25, "maximum": 1,
+                          "description": "Frazione di UNA confezione. Predefinito 1 (intera). Non usarla con pezzi"},
+             "pezzi": {"type": "integer", "minimum": 1,
+                       "description": "Numero di unità usate o buttate: bustine, capsule, vasetti, lavaggi, uova…"},
              "buttato": {"type": "boolean", "description": "true se è stato buttato invece che consumato"},
          }, ["id"]),
     tool("cambusa_lista_spesa",
@@ -759,6 +897,8 @@ class MCP:
             out.sort(key=lambda x: (x.get("giorni") is None, x.get("giorni") or 0))
             return {"trovati": len(out), "prodotti": out[: int(a.get("limite") or 100)]}
         if name == "cambusa_consuma":
+            if a.get("pezzi") is not None:
+                return self.p.consume_pieces(a["id"], a["pezzi"], bool(a.get("buttato")))
             return self.p.consume(a["id"], a.get("quantita", 1), bool(a.get("buttato")))
         if name == "cambusa_lista_spesa":
             act = a.get("azione")
@@ -1215,9 +1355,30 @@ class MCPHandler(Base):
         self.send_json(401, {"error": "Token non valido"})
         return False
 
+    def avvio(self, rel):
+        """Pagina pubblica senza dati: solo l'icona e il collegamento all'app di Home Assistant."""
+        if rel not in ("", "index.html"):
+            return self.static_from(AVVIO_DIR, rel)
+        host = os.environ.get("HOSTNAME", "")
+        slug = host.replace("-", "_") if re.fullmatch(r"[0-9a-z]+-cambusa", host) else "cbfafcdc_cambusa"
+        with open(os.path.join(AVVIO_DIR, "index.html"), encoding="utf-8") as f:
+            raw = f.read().replace("__SLUG__", slug).encode()
+        self.send_response(200)
+        for k, v in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(raw))),
+                     ("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff"),
+                     ("Referrer-Policy", "no-referrer")):
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(raw)
+
     def do_GET(self):
-        if urlparse(self.path).path == "/health":
+        path = urlparse(self.path).path
+        if path == "/health":
             return self.send_json(200, {"ok": True, "version": VERSION})
+        if path == "/app":
+            return self.redirect("/app/")
+        if path.startswith("/app/"):
+            return self.avvio(path[5:])
         if self.authorized():
             self.send_json(405, {"error": "Usa POST"}, {"Allow": "POST"})
 
