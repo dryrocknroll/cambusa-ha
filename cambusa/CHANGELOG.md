@@ -1,5 +1,9 @@
 # Novità
 
+## 0.4.2
+
+- Icone nuove: lista puntata su verde scuro per Spesa, mobile della dispensa per Cambusa.
+
 ## 0.4.1
 
 - App Spesa con la stessa grafica di Cambusa: palette verde, schede per reparto, barra di avanzamento, tema scuro.
