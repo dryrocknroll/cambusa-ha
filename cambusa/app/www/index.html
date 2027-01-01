@@ -2,19 +2,24 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cambusa</title>
+<link rel="stylesheet" href="telefono.css">
 <script src="spesa/icone.js"></script>
 <script src="shim.js"></script>
 <script src="cibi.js"></script>
 <script src="confezioni.js"></script>
 <script src="casa.js"></script>
+<script src="cucina.js"></script>
+<script src="riepilogo.js"></script>
+<script src="telefono.js"></script>
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141210);--ink:light-dark(#1b1a18,#f1ede6);--mute:light-dark(#6b655d,#a9a196);--soft:light-dark(#f5f2ec,#1e1b18);--line:light-dark(#e4ded4,#302b26);--red:light-dark(#cf3a2a,#7e2318);--basil:light-dark(#1f5a3a,#8fd0a6);--lemon:#f4c430;--x:light-dark(#c62828,#ff7b6e);--u:light-dark(#d86400,#ffa24d);--w:light-dark(#8a6d00,#f4d36a);--ok:light-dark(#1f5a3a,#8fd0a6)}
+/* palette: Emerald Ripple #00AD84, Glass Fold #1D6755, Refracted Wave #8DDFCC, Matte Chrome #989E97, Studio White #EEEEEE */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1815);--ink:light-dark(#14211d,#eeeeee);--mute:light-dark(#58625c,#a9b2ab);--soft:light-dark(#eeeeee,#172521);--line:light-dark(#d6dad7,#2b3b35);--red:light-dark(#1d6755,#174f42);--basil:light-dark(#1d6755,#8ddfcc);--lemon:#00ad84;--x:light-dark(#c62828,#ff7b6e);--u:light-dark(#d86400,#ffa24d);--w:light-dark(#8a6d00,#f4d36a);--ok:light-dark(#1d6755,#8ddfcc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
@@ -65,6 +70,7 @@ h1{font-size:clamp(38px,9vw,52px);font-weight:700;margin:6px 0 16px}
     </div>
     <div class="acts">
       <button class="big main" id="addPhoto">Aggiungi dalle foto</button>
+      <button class="big soloTel" type="button" onclick="TEL.semplice()">Versione semplice</button>
       <button class="big" id="addHand">Aggiungi a mano</button>
       <button class="big" id="addRcpt">Abbina lo scontrino</button>
       <button class="big" id="addDone">Finito o buttato</button>
@@ -109,12 +115,13 @@ section{padding:22px 0 6px}
 #casa{display:flex;flex-direction:column;gap:18px}
 #casa.largo{flex-direction:row;gap:36px;align-items:flex-start}
 #casa svg{display:block;font-family:inherit}
-.cuc{position:relative;flex:none}
+.cuc2{position:relative;flex:none;width:100%;max-width:560px;border-radius:20px;overflow:hidden}.largo .cuc2{width:min(560px,62%)}
+.cMuro{fill:light-dark(#d9f3ec,#20413a)}.cTerra{fill:light-dark(#c9cfca,#35443f)}.cBuio{fill:light-dark(#b9ddd2,#1b3830)}
 .zona{position:absolute;border:0;background:transparent;padding:0;border-radius:3px}
-.zona:hover,.rkb:hover{background:rgba(244,196,48,.22)}
+.zona:hover,.rkb:hover{background:rgba(0,173,132,.24)}
 .rks{display:flex;gap:16px;flex:1}.largo .rks{flex-direction:column;gap:18px}
 .rk{flex:1}.rkh{display:flex;justify-content:space-between;margin-bottom:8px}.rkh span{color:var(--mute)}
-.rkb{border:0;background:transparent;padding:0;display:block}
+.rkb{border:0;background:transparent;padding:0;display:block;width:100%;border-radius:20px;overflow:hidden;position:relative}
 .zo,.zo body{overflow:hidden}
 .zoom{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .zoom[hidden]{display:none}
@@ -126,7 +133,7 @@ section{padding:22px 0 6px}
 .zoc .empty{margin-top:20px}
 .rip{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));row-gap:14px;margin-top:12px}
 .og{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column}
-.ogv{position:relative;display:block;margin:0 -.5px;padding:12px 4px 0;background:light-dark(#f6f1e2,#24201c);border-bottom:9px solid light-dark(#c9a878,#6d5434);box-shadow:inset 0 -3px 0 light-dark(#e6dcc4,#191613)}
+.ogv{position:relative;display:block;margin:0 -.5px;padding:12px 4px 0;background:light-dark(#e6f3ef,#1b2c27);border-bottom:9px solid light-dark(#989e97,#4f5a54);box-shadow:inset 0 -3px 0 light-dark(#e6dcc4,#191613)}
 .ogv>svg{display:block;width:100%;max-height:170px;font-family:inherit;overflow:visible}
 .vini .ogv>svg{max-height:270px}
 .og:hover .ogv>svg,.og:focus-visible .ogv>svg{transform:translateY(-3px)}
@@ -443,7 +450,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 <style>
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;z-index:40;max-width:calc(100% - 32px);font-size:15px}
 .toast[hidden]{display:none}
-.toast button{background:none;border:0;color:var(--lemon);font-weight:700;min-height:44px;padding:0 10px}
+.toast button{background:none;border:0;color:light-dark(#8ddfcc,#1d6755);font-weight:700;min-height:44px;padding:0 10px}
 </style>
 <style>
 .camb{width:100%;margin-bottom:8px;background:var(--basil);border-color:var(--basil);color:var(--bg);font-size:17px}
@@ -509,14 +516,14 @@ function card(it){
   return `<button class="card ic" data-id="${esc(it.id)}">${ICONE.di(it)}<div><div class="n">${esc(it.name||'Senza nome')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><span class="pill ${L.l}">${esc(L.t)}</span><div class="meta"><span class="tag"><i class="dot" style="background:${loc.c}"></i>${esc(loc.n)}</span>${it.opened?`<span class="tag">aperto · ${esc(PORT[String(it.portion??1)]||'')}</span>`:''}${it.estimated?'<span class="tag">data stimata</span>':''}${rtTag(it)}${it.dateType==='tmc'&&!it.opened?'<span class="tag">preferibilmente entro</span>':''}</div></button>`;
 }
 
-window.CB={active,level,LN,PORT,openItem:i=>openItem(i),isHome:i=>isHome(i)}; // usato da casa.js
+window.CB={active,level,LN,PORT,isHome:i=>isHome(i),openItem:i=>TEL.attivo()?TEL.scheda(i):openItem(i),openFull:i=>openItem(i),put,del,uid,ymd,today,toast:(...a)=>toast(...a),norm:s=>norm(s),liName:i=>liName(i),inList:i=>inList(i),addToList:(...a)=>addToList(...a),tickBought:l=>tickBought(l),suggeriti:()=>suggeriti(),concludi:(...a)=>concludi(...a),get items(){return items},syncItem:(...a)=>syncItem(...a),get routines(){return routines},get shop(){return shop},get db(){return db},get ready(){return ready}}; // usato da casa.js e telefono.js
 function render(){
   drawRoutines();applyRoutines();drawList();
   if(gq.trim())drawSearch();
   if(view==='tab')drawTable();
   if(view==='spese')drawSpese();
   if(view==='cal')drawCal();
-  CASA.draw();
+  CASA.draw();TEL.draw();
   const A=active();
   const urg=A.filter(i=>level(i).n<=3&&!(level(i).l==='w')).sort(byDate);
   const opn=A.filter(i=>i.opened).sort(byDate);
@@ -675,6 +682,13 @@ function drawItem(){
   <div class="msg" id="itMsg"></div>`;
   frz();
 }
+// segna finito o buttato e restituisce messaggio e annullamento
+async function concludi(c,st){
+  const prev=items.find(i=>i.id===c.id),back={...(prev||c)},word=st==='consumed'?'consumat':'buttat',fine={qty:1,status:st,doneAt:ymd(today()),doneTs:Date.now()};
+  if(+c.qty>1){const done={...c,...fine,id:uid()};await put({...c,qty:+c.qty-1});await put(done);return['1 confezione '+word+'a',async()=>{await put(back);await del(done.id)}]}
+  await put({...c,...fine,qty:c.qty});const lid=st==='consumed'?await addToList(c,'finito'):null;
+  return[(c.name||'Prodotto')+' '+word+'o'+(lid?', messo in lista':''),async()=>{await put(back);if(lid)await db.doc('shopping/'+lid).delete()}];
+}
 function frz(){
   const h=$('#frzHint');if(!h)return;const e=parse(cur.expiry);
   h.innerHTML=cur.location==='freezer'&&(!e||days(e)<60)?'<div class="hint"><span>In freezer dura di più: in genere 3 mesi per carne e pesce, fino a 6 per verdure.</span><button class="link" id="frz3">Scadenza tra 3 mesi</button></div>':'';
@@ -697,14 +711,7 @@ $('#itBody').addEventListener('click',async e=>{
     }
     if(t.id==='liAddIt'){const id=await addToList(cur,'manuale');if(id){t.disabled=true;t.textContent='Già nella lista della spesa';toast('Aggiunto alla lista della spesa',async()=>db.doc('shopping/'+id).delete())}return}
     if(t.id==='saveIt'){cur.qty=Math.max(1,Math.round(+cur.qty||1));cur.price=money(cur.price);CF.forEach(f=>{if(f.k in cur)cur[f.k]=conv(f,cur[f.k])});cur.afterOpen=Math.max(0,Math.round(+cur.afterOpen||0));await put(cur);closeSheets();toast('Modifiche salvate',async()=>put(back));return}
-    if(t.id==='eatIt'||t.id==='tossIt'){
-      const st=t.id==='eatIt'?'consumed':'discarded',word=st==='consumed'?'consumat':'buttat';
-      if(+cur.qty>1){
-        const rest={...cur,qty:+cur.qty-1};const done={...cur,id:uid(),qty:1,status:st,doneAt:ymd(today()),doneTs:Date.now()};
-        await put(rest);await put(done);closeSheets();toast('1 confezione '+word+'a',async()=>{await put(back);await del(done.id)});
-      }else{const d={...cur,status:st,doneAt:ymd(today()),doneTs:Date.now()};await put(d);const lid=st==='consumed'?await addToList(cur,'finito'):null;closeSheets();toast((cur.name||'Prodotto')+' '+word+'o'+(lid?', messo in lista':''),async()=>{await put(back);if(lid)await db.doc('shopping/'+lid).delete()})}
-      return;
-    }
+    if(t.id==='eatIt'||t.id==='tossIt'){const m=await concludi(cur,t.id==='eatIt'?'consumed':'discarded');closeSheets();toast(...m);return}
     if(t.id==='delIt'){
       if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tocca di nuovo per eliminare';return}
       await del(cur.id);closeSheets();toast('Eliminato',async()=>put(back));
@@ -820,7 +827,7 @@ $('#rcSave').onclick=async()=>{
 
 
 /* ---------- consumi abituali ---------- */
-const UNITS=['bustine','pezzi','capsule','porzioni','g','ml'];
+const UNITS=['bottiglie','bustine','pezzi','capsule','porzioni','g','ml'];
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return Number.isFinite(x)?x:null};
 const fN=v=>String(Math.round((+v||0)*100)/100).replace('.',',');
 function rtTag(it){const r=routines.find(x=>x.itemId===it.id);return r?`<span class="tag">abituale · restano ${esc(fN(r.unitsLeft))} ${esc(r.unit)}</span>`:''}
@@ -1160,15 +1167,18 @@ async function tickBought(list){
 }
 function liText(){const L=openList();return 'Lista della spesa\n'+L.map(s=>'- '+s.name+(s.note?' ('+s.note+')':'')).join('\n')}
 function liRow(s){return `<div class="li${s.done?' done':''}"><button class="lick" data-lt="${esc(s.id)}" aria-pressed="${!!s.done}" aria-label="${s.done?'Rimetti da prendere':'Segna come preso'}: ${esc(s.name)}">✓</button><span class="lin">${esc(s.name)}${s.note?`<small>${esc(s.note)}</small>`:''}</span><button class="lix" data-lx="${esc(s.id)}" aria-label="Togli ${esc(s.name)} dalla lista">×</button></div>`}
+function suggeriti(){
+  const cut=Date.now()-14*864e5,A=active(),seen=new Set();
+  return [...A.filter(i=>i.opened&&+(i.portion??1)<=.25&&!(+i.qty>1)),...items.filter(i=>i.status==='consumed'&&(i.doneTs||0)>cut&&!A.some(a=>norm(a.name)===norm(i.name)))]
+    .filter(i=>{const k=norm(i.name);if(!k||seen.has(k)||inList(i)||isHome(i))return false;seen.add(k);return true});
+}
 function drawList(){
   const L=openList(),D=shop.filter(s=>s.done).sort((a,b)=>(b.doneTs||0)-(a.doneTs||0));
-  $('#liN').textContent=L.length?String(L.length):'';
+  $('#liN').textContent=L.length?String(L.length):'';if(ready)TEL.draw();
   if(view!=='lista')return;
   $('#liCnt').textContent=L.length?L.length+(L.length===1?' da prendere':' da prendere'):'';
   $('#liTodo').innerHTML=L.length?L.map(liRow).join(''):`<div class="empty">${db?'La lista è vuota. Scrivi qui sopra cosa comprare, o tocca "Metti nella lista" su un prodotto.':'Carico la lista…'}</div>`;
-  const cut=Date.now()-14*864e5,A=active(),seen=new Set();
-  const sug=[...A.filter(i=>i.opened&&+(i.portion??1)<=.25&&!(+i.qty>1)),...items.filter(i=>i.status==='consumed'&&(i.doneTs||0)>cut&&!A.some(a=>norm(a.name)===norm(i.name)))]
-    .filter(i=>{const k=norm(i.name);if(!k||seen.has(k)||inList(i)||isHome(i))return false;seen.add(k);return true}).slice(0,12);
+  const sug=suggeriti().slice(0,12);
   $('#liSugBox').hidden=!sug.length;
   $('#liSug').innerHTML=sug.map(i=>`<div class="li"><span class="lin">${esc(liName(i))}<small>${i.status==='consumed'?'finito il '+esc(i.doneAt||''):'aperto, ne resta '+esc(PORT[String(i.portion??1)]||'poco')}</small></span><button class="liplus" data-ls="${esc(i.id)}">Aggiungi</button></div>`).join('');
   $('#liDoneBox').hidden=!D.length;$('#liDone').innerHTML=D.slice(0,30).map(liRow).join('');
@@ -1313,7 +1323,7 @@ function route(){
   if(view==='cal')drawCal();
   if(view==='tab'){drawTable();loadX().catch(()=>{})}
   if(gq.trim())drawSearch();else{$('#vSearch').hidden=true;$('#gqX').hidden=true}
-  if(view==='dash'&&ready)CASA.draw();
+  if(view==='dash'&&ready)CASA.draw();TEL.draw();
   if(ready)CASA.route();
 }
 window.addEventListener('hashchange',()=>{gqIn.value='';gq='';route()});

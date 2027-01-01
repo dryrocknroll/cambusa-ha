@@ -140,14 +140,14 @@
     document.documentElement.classList.add('cb-off');
     b.setAttribute('role', 'status');
     b.innerHTML = '<span style="flex:1 1 220px"><b></b><br><span></span></span>' +
-      '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#f4c430;color:#1b1a18;font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
+      '<button type="button" style="border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#00ad84;color:#1b1a18;font:600 15px Rubik,system-ui,sans-serif;cursor:pointer">Riprova</button>';
     b.querySelector('b').textContent = net ? 'Non sei collegato a casa' : 'Cambusa non risponde';
     b.querySelector('span span').textContent = (lastOk ? 'Vedi la dispensa ' + oraDi(lastOk) + '. ' : '') + 'Le modifiche non vengono salvate finché non torna il collegamento.';
     b.querySelector('button').onclick = () => { flash(); tick() };
     b.style.display = 'flex';
   }
   function flash() { // richiama l'attenzione sull'avviso quando si prova a salvare
-    if (bar && bar.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) bar.animate([{ background: '#b83224' }, { background: '#1b1a18' }], 900);
+    if (bar && bar.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) bar.animate([{ background: '#1d6755' }, { background: '#1b1a18' }], 900);
   }
   const st = document.createElement('style');
   st.textContent = '.cb-off body{padding-bottom:130px}.cb-off .toast{bottom:128px}';
@@ -157,7 +157,7 @@
     if (st.docs > 0) return;
     const b = ensureBar(); b.dataset.mode = 'import';
     b.innerHTML = '<span style="flex:1 1 220px">Cambusa è vuota. Carica il file di backup della dispensa per iniziare.</span>' +
-      '<label style="background:#f4c430;color:#1b1a18;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer">Importa backup' +
+      '<label style="background:#00ad84;color:#1b1a18;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer">Importa backup' +
       '<input type="file" accept=".json,application/json" hidden></label>';
     b.style.display = 'flex';
     b.querySelector('input').onchange = async e => {

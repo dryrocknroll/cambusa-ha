@@ -9,107 +9,15 @@ const e_ = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&
 const urg = it => { const L = CB.level(it); return L.l === 'x' ? 'x' : L.n >= 0 && L.n <= 3 ? 'u' : 'n' };
 const di = z => CB.active().filter(i => i.location === z);
 
-/* ================= prospetto ================= */
-const R = (x, y, w, h, f = 'none', s = K, sw = 1.5, r = 0) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="${sw}"/>`;
-const Ln = (x1, y1, x2, y2, s = K, sw = 1.5) => `<path d="M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}" stroke="${s}" stroke-width="${sw}" fill="none"/>`;
-const T = (x, y, t, z = 13, f = K, a = 'middle', w = 600) => `<text x="${f1(x)}" y="${f1(y)}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}">${t}</text>`;
-const icona = (t, x, y, z, c, sw = 1.7) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${z / 24})" style="color:${c}">${ICONE.svg(t, 'g').replace(/^<svg[^>]*>/, `<g fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">`).replace('</svg>', '</g>')}</g>`;
-
-// una icona per tipo con il totale; il colore è quello del prodotto più urgente
-function fila(ps, x0, x1, yb, z = 22, c = K) {
-  const g = {};
-  for (const p of ps) (g[ICONE.tipo(p)] ||= []).push(urg(p));
-  const L = Object.entries(g).sort((a, b) => b[1].length - a[1].length);
-  let celle, tot, gap = 8;
-  const misura = () => { celle = L.map(([t, u]) => { const n = u.length, st = u.includes('x') ? 'x' : u.includes('u') ? 'u' : 'n'; return {t, n, st, w: z + (st !== 'n' ? 3 : 0) + (n > 1 ? (n < 10 ? 12 : 20) : 0)} }); tot = celle.reduce((s, q) => s + q.w, 0) + gap * (celle.length - 1) };
-  misura();
-  while (tot > x1 - x0 && (gap > 3 || z > 15)) { if (gap > 3) gap--; else z--; misura() }
-  while (tot > x1 - x0 && L.length > 1) { L.pop(); misura() }
-  let x = x0 + (x1 - x0 - tot) / 2, o = ''; const y = yb - z - 4;
-  for (const q of celle) {
-    if (q.st !== 'n') { const col = q.st === 'x' ? RED : ORA; o += R(x, y - 2, z + 4, z + 4, col, col, 1, 5) + icona(q.t, x + 3, y + 1, z - 2, W, 2) }
-    else o += icona(q.t, x, y, z, c);
-    if (q.n > 1) o += T(x + z + 3 + (q.st !== 'n' ? 3 : 0), y + z - 5, q.n, 14, c, 'start');
-    x += q.w + gap;
-  }
-  return o;
-}
+/* ================= casa (il disegno è in cucina.js) ================= */
 const FRESCHI = ['salumi', 'carne', 'pesce'], ORTO = ['frutta', 'verdura'];
-// misure in centimetri: colonne da 60, nicchia da 30; ripiani di dispensa e bevande allineati
-const ZONE = {
-  frigo: [0, 52, 60, 122], freezer: [0, 174, 60, 64],
-  farine: [150, 44, 60, 39], pasta: [150, 83, 60, 38], salato: [150, 121, 60, 30], dolce: [150, 151, 60, 31],
-  cantinetta: [210, 44, 60, 39], bevande: [210, 190, 60, 48]
-};
-function cucina(k, full) {
-  const sw = full ? 1.5 : 1.1, X = c => c * k;
-  const r = (x, y, w, h, f = 'none', s = K) => R(x * k, y * k, w * k, h * k, f, s, sw), l = (x1, y1, x2, y2, s = K) => Ln(x1 * k, y1 * k, x2 * k, y2 * k, s, sw);
-  let o = r(0, 0, 60, 238, W) + r(0, 0, 60, 50, DOOR) + r(2, 52, 56, 184, W) + r(4, 63, 52, 108, W);
-  for (const y of [91, 113, 133]) o += l(4, y, 56, y);
-  o += r(5.5, 135, 49, 16, W) + r(5.5, 153, 49, 17, W) + r(4, 176, 52, 57, W);
-  for (const [y, h] of [[178, 8], [188, 21], [211, 21]]) o += r(5.5, y, 49, h, W);
-  o += r(60, 0, 30, 238, K);
-  for (const y of [44, 84, 123, 162, 199]) o += l(61.5, y, 88.5, y, GR);
-  o += r(90, 0, 60, 238, DOOR) + `<path d="M${f1(X(143.5))} ${f1(X(8))}V${f1(X(230))}" stroke="${K}" stroke-width="${f1(3 * k)}" stroke-linecap="round"/>`;
-  o += r(150, 0, 60, 238, W) + l(150, 44, 210, 44) + l(150, 83, 210, 83);
-  for (const [y, h, vetro] of [[114, 9, 0], [137, 16, 0], [169, 16, 0], [195, 14, 1], [221, 16, 1]]) { o += r(152, y, 56, h, K); if (vetro) o += r(157, y + 2, 46, h * .36, W) }
-  o += r(210, 0, 60, 114, W) + l(210, 44, 270, 44) + l(210, 83, 270, 83);
-  o += r(210, 114, 60, 55, K) + l(211, 122, 269, 122, GR) + r(226, 128, 28, 34, '#3b3a37', GR) + r(210, 169, 60, 69, W) + l(210, 195, 270, 195);
-  o += r(270, 0, 60, 114, DOOR) + r(270, 114, 60, 52, K);
-  for (const y of [132, 148, 164]) o += l(272, y, 328, y, GR) + l(272, y - 4, 328, y - 4, '#c89b5e');
-  o += r(270, 166, 60, 4, K) + r(270, 170, 60, 68, '#34322f') + l(270, 192, 330, 192, GR) + l(270, 215, 330, 215, GR);
-  o += r(0, 238, 330, 8, K);
-  const F = di('frigo'), Z = di('freezer'), ti = i => ICONE.tipo(i);
-  if (full) {
-    for (const [x, y, t, c] of [[30, 60, 'Frigorifero', K], [180, 120.6, 'Pasta e riso', W], [180, 147, 'Dispensa salato', W], [180, 179, 'Dispensa dolce', W], [180, 51.5, 'Farine e torte', K], [240, 51.5, 'Cantinetta casa', K], [240, 202.5, 'Acqua e bevande', K]]) o += T(X(x), X(y), t, k < 2 ? 12 : 13, c);
-    const sh = (ps, x, yb, c) => ps.length ? fila(ps, X(x), X(x + (x === 6 ? 48 : 56)), yb * k - 1.5, 22, c) : '';
-    const resto = F.filter(i => !FRESCHI.includes(ti(i)) && !ORTO.includes(ti(i)));
-    o += sh(resto.filter(i => ti(i) === 'pasta e riso'), 6, 91) + sh(resto.filter(i => ti(i) === 'latticini'), 6, 113) + sh(resto.filter(i => !['pasta e riso', 'latticini'].includes(ti(i))), 6, 133);
-    o += sh(F.filter(i => FRESCHI.includes(ti(i))), 6, 151.5) + sh(F.filter(i => ORTO.includes(ti(i))), 6, 170.5);
-    o += sh(Z.filter(i => ti(i) !== 'surgelati'), 6, 209) + sh(Z.filter(i => ti(i) === 'surgelati'), 6, 232);
-    o += sh(di('farine'), 152, 83) + sh(di('pasta'), 152, 114) + sh(di('salato'), 152, 137) + sh(di('dolce'), 152, 169) + sh(di('cantinetta'), 212, 83) + sh(di('bevande'), 212, 238);
-  } else {
-    // sul telefono: solo il numero di prodotti, colorato se c'è qualcosa di urgente
-    const cen = {frigo: [30, 112], freezer: [30, 205], farine: [180, 65], pasta: [180, 100], salato: [180, 145], dolce: [180, 177], cantinetta: [240, 65], bevande: [240, 218]};
-    for (const [z, [x, y]] of Object.entries(cen)) {
-      const ps = di(z); if (!ps.length) continue;
-      const u = ps.map(urg), st = u.includes('x') ? 'x' : u.includes('u') ? 'u' : 'n', scuro = z === 'salato' || z === 'dolce', t = String(ps.length), w = 14 + t.length * 8;
-      const nu = u.filter(v => v !== 'n').length, cx = X(x) - (nu ? 13 : 0); // accanto al totale, quanti sono da consumare
-      if (z === 'frigo' || z === 'freezer') o += R(X(x) - (nu ? 27 : w / 2), X(y) - 12, nu ? 54 : w, 24, W, 'none', 0, 12);
-      o += T(cx, X(y) + 5, t, 15, scuro ? W : K);
-      if (nu) o += `<circle cx="${f1(X(x) + 14)}" cy="${f1(X(y))}" r="11" fill="${st === 'x' ? RED : ORA}"/>` + T(X(x) + 14, X(y) + 5, nu, 14, W);
-    }
-  }
-  return o;
-}
-function scaffale(w, h, n) {
-  let o = '';
-  for (const x of [.75, w - 8.75]) o += R(x, .75, 8, h - 1.5, 'var(--bg)', 'var(--ink)', 1.2);
-  const ys = Array.from({length: n}, (_, i) => h * (i + 1) / n - (i === n - 1 ? 6 : 0));
-  for (const y of ys) o += `<rect x="0" y="${f1(y - 4)}" width="${w}" height="4" fill="var(--ink)"/>`;
-  return [o, ys.map(y => y - 5)];
-}
-function garage(w, h) {
-  const G = di('garage'), [s, y] = scaffale(w, h, 4), pr = gruppi('garage', G), z = w > 250 ? 26 : 20;
-  return s + pr.map(([, ps], i) => ps.length && y[i] ? fila(ps, 12, w - 12, y[i] + 2, z, 'var(--ink)') : '').join('');
-}
-function cantina(w, h) {
-  const C = di('cantina').sort((a, b) => CB.level(a).n - CB.level(b).n), [s, y] = scaffale(w, h, 2), per = Math.max(1, Math.ceil(C.length / 2)), pas = Math.min(26, (w - 28) / per), bh = Math.min(h / 2 - 22, pas * 2.9);
-  return s + C.map((p, i) => {
-    const r = Math.floor(i / per), x = 14 + (i % per) * pas, yb = y[r], u = urg(p), c = u === 'x' ? RED : u === 'u' ? ORA : 'var(--ink)', b = bh * .3;
-    return `<path d="M${f1(x)} ${f1(yb)}v${f1(-bh * .55)}c0 ${f1(-bh * .12)} ${f1(b * .32)} ${f1(-bh * .12)} ${f1(b * .32)} ${f1(-bh * .24)}v${f1(-bh * .21)}h${f1(b * .36)}v${f1(bh * .21)}c0 ${f1(bh * .12)} ${f1(b * .32)} ${f1(bh * .12)} ${f1(b * .32)} ${f1(bh * .24)}v${f1(bh * .55)}z" fill="${u === 'n' ? 'none' : c}" stroke="${c}" stroke-width="1.3" stroke-linejoin="round"/>`;
-  }).join('');
-}
 const conta = z => { const p = di(z), u = p.map(urg), n = u.filter(x => x !== 'n').length; return `${CB.LN[z].n}, ${p.length} prodotti${n ? `, ${n} da consumare` : ''}` };
 let host, ultimo = '';
 function draw() {
   host = host || document.getElementById('casa'); if (!host || !host.clientWidth) return;
-  const w = host.clientWidth, largo = w >= 820, kw = largo ? Math.min(620, w - 290) : w, k = (kw - 2) / 330, full = k > 1.75, kh = 246 * k;
-  const rw = largo ? w - kw - 36 : (w - 16) / 2, gh = largo ? kh * .5 - 34 : 128, ch = gh;
-  const hit = ([x, y, a, b], z) => `<button type="button" class="zona" data-zona="${z}" aria-label="${e_(conta(z))}" style="left:${f1(x * k)}px;top:${f1(y * k)}px;width:${f1(a * k)}px;height:${f1(b * k)}px"></button>`;
-  const svg = (a, b, t) => `<svg width="${f1(a)}" height="${f1(b)}" viewBox="0 0 ${f1(a)} ${f1(b)}" aria-hidden="true">${t}</svg>`;
-  const rk = (z, t) => `<div class="rk"><div class="rkh"><b>${CB.LN[z].n.replace('Dispensa garage', 'Garage').replace('Cantinetta cantina', 'Cantina')}</b><span>${di(z).length}</span></div><button type="button" class="rkb" data-zona="${z}" aria-label="${e_(conta(z))}">${svg(rw, z === 'garage' ? gh : ch, t)}</button></div>`;
-  const h = `<div class="cuc" style="width:${f1(kw)}px;height:${f1(kh + 1)}px">${svg(kw, kh + 1, `<g transform="translate(1 1)">${cucina(k, full)}</g>`)}${Object.entries(ZONE).map(([z, q]) => hit(q, z)).join('')}</div><div class="rks">${rk('garage', garage(rw, gh))}${rk('cantina', cantina(rw, ch))}</div>`;
+  const largo = host.clientWidth >= 820;
+  const rk = z => `<div class="rk"><div class="rkh"><b>${CB.LN[z].n.replace('Dispensa garage', 'Garage').replace('Cantinetta cantina', 'Cantina')}</b><span>${di(z).length}</span></div><button type="button" class="rkb" data-zona="${z}" aria-label="${e_(conta(z))}">${CUCINA.sotto(z)}</button></div>`;
+  prepara(); const h = `${CUCINA.html()}<div class="rks">${rk('garage')}${rk('cantina')}</div>`;
   if (h !== ultimo) { ultimo = h; host.classList.toggle('largo', largo); host.innerHTML = h }
   if (aperta) zoom();
 }
@@ -302,12 +210,15 @@ function gruppi(z, ps) {
   if (z === 'cantina') return ['Bollicine', 'Vino', 'Birra', 'Liquore'].map(s => f({Bollicine: 'Bollicine', Vino: 'Vini', Birra: 'Birre', Liquore: 'Liquori e grappe'}[s], i => sottotipo(i) === s));
   return [['', ps]];
 }
+const prepara = () => { if (!document.getElementById('csV')) document.body.insertAdjacentHTML('beforeend', DEFS) };
 let zEl;
 function zoom() {
   if (!zEl) {
-    document.body.insertAdjacentHTML('beforeend', DEFS + '<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoT" hidden><div class="zoh"><button type="button" class="zob" id="zoX" aria-label="Torna alla casa">‹</button><h2 id="zoT" tabindex="-1"></h2><span id="zoN"></span></div><div class="zoc" id="zoC"></div></div>');
+    prepara();
+    document.body.insertAdjacentHTML('beforeend', '<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoT" hidden><div class="zoh"><button type="button" class="zob" id="zoX" aria-label="Torna alla casa">‹</button><h2 id="zoT" tabindex="-1"></h2><span id="zoN"></span><button type="button" class="zo2" id="zoA" aria-label="Aggiungi qui un prodotto"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="zoc" id="zoC"></div></div>');
     zEl = document.getElementById('zoom');
     document.getElementById('zoX').onclick = chiudi;
+    document.getElementById('zoA').onclick = () => TEL.nuovo(aperta);
     document.getElementById('zoC').onclick = e => { const b = e.target.closest('[data-og]'); if (b) CB.openItem(b.dataset.og) };
   }
   const z = aperta, ps = di(z), vino = VINI.includes(z), G = gruppi(z, ps).filter(g => g[1].length);
@@ -328,8 +239,8 @@ let miaHash = false;
 function chiudi() { if (miaHash) { miaHash = false; history.back() } else { history.replaceState(null, '', '#'); nascondi() } }
 function route_() { const m = /^#zona-(\w+)$/.exec(location.hash); if (m && CB.LN[m[1]]) mostra(m[1]); else nascondi() }
 document.addEventListener('click', e => { const b = e.target.closest('[data-zona]'); if (b) { miaHash = true; location.hash = 'zona-' + b.dataset.zona } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && aperta && !document.querySelector('.sheet:not([hidden])')) chiudi() }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && aperta && !document.querySelector('.sheet:not([hidden]),#telS:not([hidden])')) chiudi() }, true);
 window.addEventListener('resize', () => draw());
 
-window.CASA = {draw, route: route_};
+window.CASA = {draw, apri: z => { miaHash = true; location.hash = 'zona-' + z }, route: route_, disegno: it => VINI.includes(it.location) || ICONE.tipo(it) === "alcolici" ? `<g transform="translate(18 0) scale(.64)">${bottiglia(it)}</g>` : oggetto(it), prepara, conta: z => e_(conta(z))};
 })();

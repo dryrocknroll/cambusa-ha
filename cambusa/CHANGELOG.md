@@ -1,5 +1,15 @@
 # Novità
 
+## 0.4.0
+
+- Sul telefono una versione semplice, con menu laterale e barra in basso: Home, Cerca, Lista e "+" per aggiungere a mano.
+- Home: cosa scade entro 3 giorni, cosa portare su da garage e cantina, scorte di acqua, latte, tè e limoni.
+- "Portato su" sposta la confezione in casa; una cassa d'acqua diventa bottiglie.
+- Cucina, garage e cantina ridisegnati in stile illustrato, con i prodotti registrati sui ripiani.
+- Consumi: nuova schermata per impostare, regolare o mettere in pausa i consumi ricorrenti.
+- I consumi passano da soli alla confezione successiva già in casa e rispettano le correzioni fatte a mano.
+- Nuova palette verde, anche nella versione completa.
+
 ## 0.3.8
 
 - Disegnate sette confezioni nuove: mozzarella Vallelata, Fiordifrutta pesca, zucchero Zefiro, mais Bonduelle, farina Caputo, Acchiappacolore e Listerine.

@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.3.8"
+VERSION = "0.4.0"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -425,6 +425,55 @@ class Pantry:
             portion=min(1, max(0.25, round(frac * 4) / 4)) if opened else 1,
         )
 
+    SOTTO = ("garage", "cantina")
+
+    @staticmethod
+    def _amount(it):
+        q = float(it.get("qty") or 1)
+        p = it.get("portion")
+        return q - 1 + (float(p if p is not None else 1) if it.get("opened") else 1.0)
+
+    @staticmethod
+    def pack_units(it, per_pack):
+        """Quante unità contiene una confezione: bottiglie di una cassa, limoni di una rete, bustine di una scatola."""
+        n, f, q = norm(it.get("name")), str(it.get("format") or ""), max(1.0, float(it.get("qty") or 1))
+        if re.match(r"acqua\b", n):
+            m = re.search(r"(\d+)\s*x\s*[\d.,]+\s*(?:ml|cl|l)\b", f, re.I)
+            return float(m.group(1)) if m else 1.0
+        if re.match(r"limoni?\b", n):
+            m = re.search(r"ne rest\w+\s+(\d+)", f, re.I) or re.search(r"(\d+)\s*limoni", f, re.I)
+            return max(1.0, float(m.group(1))) / q if m else max(1.0, float(per_pack or 1))
+        m = re.search(r"\bda\s+(\d+)\b(?!\s*(?:g|kg|ml|cl|l)\b)", f, re.I)
+        return float(m.group(1)) if m else max(1.0, float(per_pack or 1))
+
+    def units_left(self, it, v):
+        """Unità rimaste. Se qualcuno ha corretto a mano il prodotto, vale il prodotto."""
+        pp, left = max(1.0, float(v.get("perPack") or 1)), float(v.get("unitsLeft") or 0)
+        if left <= 0 or abs(self._amount(self.sync_item(it, v, left)) - self._amount(it)) > 0.01:
+            return self._amount(it) * pp
+        return left
+
+    def next_pack(self, old, skip):
+        """La prossima confezione uguale già in casa (garage e cantina no: vanno prima portate su)."""
+        if not old:
+            return None
+        n, b = norm(old.get("name")), norm(old.get("brand"))
+        lim = bool(re.match(r"limoni?\b", n))
+        c = [d for d in self.items("active") if d["id"] not in skip and d["data"].get("location") not in self.SOTTO
+             and ((norm(d["data"].get("name")) == n and norm(d["data"].get("brand")) == b)
+                  or (lim and re.match(r"limoni?\b", norm(d["data"].get("name"))) and d["data"].get("category") == "frutta"))]
+        c.sort(key=lambda d: (not d["data"].get("opened"), d["data"].get("expiry") or "9999", d["id"]))
+        return c[0] if c else None
+
+    @staticmethod
+    def with_count(it, left):
+        """Aggiorna il numero scritto nel formato, se c'è: "ne restano 5 limoni"."""
+        f, k = str(it.get("format") or ""), str(int(-(-left // 1)))
+        g = re.sub(r"(ne rest\w+\s+)\d+", lambda m: m.group(1) + k, f, flags=re.I)
+        if g == f and re.match(r"limoni?\b", norm(it.get("name"))):
+            g = re.sub(r"\d+(\s*limoni)", lambda m: k + m.group(1), f, flags=re.I)
+        return dict(it, format=g) if g != f else it
+
     def apply_routines(self):
         day = today()
         n = 0
@@ -439,16 +488,35 @@ class Pantry:
             last = parse_day(v.get("lastDate"))
             if not last:
                 continue
-            dd = (day - last).days
-            if dd <= 0:
+            dd = max(0, (day - last).days)
+            iid = str(v.get("itemId") or "")
+            cur = self.s.get("items", iid) if ID_RE.match(iid) else None
+            vivo = bool(cur) and (cur["data"].get("status") or "active") == "active"
+            if dd <= 0 and vivo:
                 continue
-            left = max(0.0, round((float(v.get("unitsLeft") or 0) - per * dd) * 100) / 100)
-            ops = [{"op": "set", "path": f"routines/{r['id']}",
-                    "data": dict(v, unitsLeft=left, lastDate=ymd(day)), "ifVersion": r["version"]}]
-            it = self.s.get("items", v.get("itemId")) if v.get("itemId") and ID_RE.match(str(v.get("itemId"))) else None
-            if it and (it["data"].get("status") or "active") == "active":
-                ops.append({"op": "set", "path": f"items/{it['id']}",
-                            "data": self.sync_item(it["data"], v, left), "ifVersion": it["version"]})
+            need, skip, ops, old = per * dd, {iid}, [], (cur["data"] if cur else {"name": v.get("name"), "brand": v.get("brand")})
+            left = self.units_left(cur["data"], v) - need if vivo else -need
+            nv = dict(v)
+            while True:
+                if vivo:
+                    it = self.sync_item(cur["data"], nv, max(0.0, round(left * 100) / 100))
+                    if left > 0:
+                        it = self.with_count(it, left)
+                    ops.append({"op": "set", "path": f"items/{cur['id']}", "data": it, "ifVersion": cur["version"]})
+                if left > 0:
+                    break
+                nx = self.next_pack(old, skip)
+                if not nx:
+                    break
+                pp = self.pack_units(nx["data"], v.get("perPack"))
+                cur, vivo, old = nx, True, nx["data"]
+                skip.add(nx["id"])
+                nv = dict(nv, itemId=nx["id"], perPack=int(pp) if pp == int(pp) else pp, name=nx["data"].get("name") or v.get("name"))
+                left += self._amount(nx["data"]) * pp
+            nv.update(unitsLeft=max(0.0, round(left * 100) / 100), lastDate=ymd(day))
+            if nv == v:
+                continue
+            ops.insert(0, {"op": "set", "path": f"routines/{r['id']}", "data": nv, "ifVersion": r["version"]})
             try:
                 self.s.write(ops)
                 n += 1
