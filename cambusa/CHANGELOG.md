@@ -1,5 +1,12 @@
 # Novità
 
+## 0.4.1
+
+- App Spesa con la stessa grafica di Cambusa: palette verde, schede per reparto, barra di avanzamento, tema scuro.
+- Spesa riconosce reparto e icona dal nome anche senza rete, con molte parole in più; lo stesso vale per l'aggiunta a mano in Cambusa.
+- Nuovi disegni in Cambusa per sacchi, alluminio e dentifricio.
+- Icone verdi per Cambusa e Spesa; corretto il logo tagliato.
+
 ## 0.4.0
 
 - Sul telefono una versione semplice, con menu laterale e barra in basso: Home, Cerca, Lista e "+" per aggiungere a mano.

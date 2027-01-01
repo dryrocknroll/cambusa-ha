@@ -37,6 +37,21 @@ const RX = {
 const REP = {frutta: ['frutta', 'verdura'], latticini: ['latticini', 'uova'], carne: ['carne', 'pesce', 'salumi'], pane: ['pane', 'pasta e riso'],
   dispensa: ['conserve', 'condimenti'], surgelati: ['surgelati'], bevande: ['bevande'], dolci: ['dolci'], casa: ['detersivi e casa'], altro: ['altro']};
 const bev = (n, loc) => RX.infusi.test(n) ? 'infusi' : RX.alcolici.test(n) || loc === 'cantinetta' || loc === 'cantina' ? 'alcolici' : 'bevande';
+// stesse parole di REPARTO_PAROLE in server.py: il reparto si capisce dal nome anche senza rete
+const PAROLE = [
+  ['dolci', /panetton|pandoro|colomba|patatine dolci|\bgelatin|zucchero a velo|\bbudin|crostat|plumcake|crema pastic|wafer|cracker dolci/],
+  ['dispensa', /patatin|\bmais\b|piselli in|pan ?grattat|passata|pelati|polpa di pomodor|concentrato|\bsug(o|hi)\b|\bpesto\b/],
+  ['casa', /acchiappacolor|fazzolett|coton|\bsacch[ei]\b|cuki|fondotint|\bcrema (viso|mani|corpo)|collutor|cerott|carta forno|carta igienic|assorbent|rasoi|lametti|struccant|cotton|dischetti|\bpile\b|batteri[ae]|lampadin|candel[ae]|insetticid|ammoniac|napisan|detergent|balsamo|profum|detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|sacchett|pannolin|salviet|spugn|candegg|anticalc|sgrassat|deodorant|bagnoschiuma|lavastovigl|pril|pellicol|alluminio|tovagliol|piatti di carta|bicchieri/],
+  ['surgelati', /surgelat|gelat|bastoncin|sofficin|findus|ghiacciol|barattolin/],
+  ['bevande', /\bacqua\b|vino|birra|succo|coca|aranciat|tonica|\bte\b|\bthe\b|tisan|camomill|infus|caffe|latte di|spremut|prosecco|spumant/],
+  ['latticini', /latte|yogurt|kefir|mozzarell|formagg|burro|ricott|panna|parmigian|grana|pecorin|stracchin|mascarpon|scamorz|provol|gorgonzol|uova|\buovo\b/],
+  ['carne', /\blardo\b|coppa|bistecc|arrosto|polpett|spiedin|\btrota\b|orat[ae]|branzin|vongol|cozze|calamar|polpo|alici|acciug|cotechin|zampon|pollo|tacchin|manzo|maiale|vitell|hamburger|salsicc|prosciutt|speck|salam|mortadell|bresaol|guancial|pancett|wurstel|pesce|salmone|tonno fresco|merluzz|gamber|cotolett|macinat|fesa|petto/],
+  ['pane', /\bpan\b|focacc|\bpinsa|puccia|tarall|cous ?cous|\bfarro\b|\borzo\b|quinoa|polenta|pane|pasta|spaghett|penne|fusill|rigaton|maccheron|farfall|midollin|pastin|gnocch|tortell|ravioli|lasagn|riso|piadin|crackers|grissin|fette biscottate|sfogli|spatzle|trofie|paccher/],
+  ['frutta', /\blime\b|ananas|melon|anguri|pesch[ea]\b|albicocc|prugn|ciliegi|avocado|mango|castagn|noci\b|asparag|carciof|radicch|\bverza|zenzero|menta\b|timo\b|mel[ae]\b|pere\b|banan|aranc|limon|mandarin|clementin|kiwi|uva\b|frag|lampon|mirtill|insalat|lattug|pomodor|zucchin|carot|patat|cipoll|aglio|basilic|prezzemol|salvia|rosmarin|funghi|champignon|spinaci|broccol|cavol|finocch|peperon|melanzan|sedan|porr|zucca|rucola|verdur|frutta/],
+  ['dolci', /frollin|cornflake|corn flakes|muesli|confettur|snack|barrett|biscott|cioccolat|nutella|merendin|torta|panetton|pandoro|marmellat|miele|brioche|cereali|zucchero|caramell|dolc/],
+  ['dispensa', /origano|zafferan|curry|paprik|cannella|besciamell|salsa|aceto|olio|aceto|sale\b|farina|lievit|passata|polpa|pelati|legum|fagiol|ceci|lentic|tonno|sughi|sugo|pesto|maionese|ketchup|senape|spezie|pepe|dado|brodo|olive|capperi|conserv/]
+];
+const dalNome = s => { const n = norm(s), p = PAROLE.find(x => x[1].test(n)); return p ? p[0] : '' };
 // tipo da mostrare: prima la categoria del prodotto, poi il reparto della Spesa, poi il nome
 function tipo({name, category, location, reparto}) {
   const n = norm(name), c = String(category || '').toLowerCase();
@@ -54,5 +69,5 @@ function tipo({name, category, location, reparto}) {
   return 'altro';
 }
 const svg = (t, cls) => `<svg class="${cls || 'ico'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(SET[t] || SET.altro)[1]}</svg>`;
-window.ICONE = {ordine: Object.keys(SET), nome: t => (SET[t] || SET.altro)[0], tipo, svg, di: x => svg(tipo(x))};
+window.ICONE = {reparto: dalNome, ordine: Object.keys(SET), nome: t => (SET[t] || SET.altro)[0], tipo, svg, di: x => svg(tipo(x))};
 })();

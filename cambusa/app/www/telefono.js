@@ -158,22 +158,9 @@ async function salvaC(b) {
   catch (x) { b.disabled = false; M.textContent = x.message || 'Non salvato: riprova.' }
 }
 let N = null;
-// stesse parole di REPARTO_PAROLE in server.py
-const PAROLE = [
-  ['dispensa', /passata|pelati|polpa di pomodor|concentrato|\bsug(o|hi)\b|\bpesto\b/],
-  ['casa', /detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|sacchett|pannolin|salviet|spugn|candegg|anticalc|sgrassat|deodorant|bagnoschiuma|lavastovigl|pril|pellicol|alluminio|tovagliol|piatti di carta|bicchieri/],
-  ['surgelati', /surgelat|gelat|bastoncin|sofficin|findus|ghiacciol|barattolin/],
-  ['bevande', /\bacqua\b|vino|birra|succo|coca|aranciat|tonica|\bte\b|\bthe\b|tisan|camomill|infus|caffe|latte di|spremut|prosecco|spumant/],
-  ['latticini', /latte|yogurt|kefir|mozzarell|formagg|burro|ricott|panna|parmigian|grana|pecorin|stracchin|mascarpon|scamorz|provol|gorgonzol|uova|\buovo\b/],
-  ['carne', /pollo|tacchin|manzo|maiale|vitell|hamburger|salsicc|prosciutt|speck|salam|mortadell|bresaol|guancial|pancett|wurstel|pesce|salmone|tonno fresco|merluzz|gamber|cotolett|macinat|fesa|petto/],
-  ['pane', /pane|pasta|spaghett|penne|fusill|rigaton|maccheron|farfall|midollin|pastin|gnocch|tortell|ravioli|lasagn|riso|piadin|crackers|grissin|fette biscottate|sfogli|spatzle|trofie|paccher/],
-  ['frutta', /mel[ae]\b|pere\b|banan|aranc|limon|mandarin|clementin|kiwi|uva\b|frag|lampon|mirtill|insalat|lattug|pomodor|zucchin|carot|patat|cipoll|aglio|basilic|prezzemol|salvia|rosmarin|funghi|champignon|spinaci|broccol|cavol|finocch|peperon|melanzan|sedan|porr|zucca|rucola|verdur|frutta/],
-  ['dolci', /biscott|cioccolat|nutella|merendin|torta|panetton|pandoro|marmellat|miele|brioche|cereali|zucchero|caramell|dolc/],
-  ['dispensa', /olio|aceto|sale\b|farina|lievit|passata|polpa|pelati|legum|fagiol|ceci|lentic|tonno|sughi|sugo|pesto|maionese|ketchup|senape|spezie|pepe|dado|brodo|olive|capperi|conserv/]
-];
 function categoria() { // prima un prodotto già avuto con lo stesso nome, poi le parole del nome, poi il posto
   const n = CB.norm(N.name), g = CB.items.find(i => i.category && i.category !== 'altro' && CB.norm(i.name) === n); if (g) return g.category;
-  const p = PAROLE.find(x => x[1].test(n)), t = ICONE.tipo({name: N.name, location: N.location, reparto: p ? p[0] : N.location === 'freezer' ? 'surgelati' : 'altro'});
+  const p = ICONE.reparto(n), t = ICONE.tipo({name: N.name, location: N.location, reparto: p ? p : N.location === 'freezer' ? 'surgelati' : 'altro'});
   return t === 'infusi' || t === 'alcolici' ? 'bevande' : t;
 }
 const CORTI = {frigo: 'Frigo', freezer: 'Freezer', dolce: 'Dolce', salato: 'Salato', pasta: 'Pasta e riso', farine: 'Farine', bevande: 'Bevande', garage: 'Garage', cantinetta: 'Cantinetta casa', cantina: 'Cantina'};

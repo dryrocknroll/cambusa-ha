@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -865,8 +865,9 @@ REPARTO_DA_CATEGORIA = {
     "dolci": "dolci", "detersivi e casa": "casa", "altro": "altro",
 }
 REPARTO_PAROLE = [
-    ("dispensa", r"passata|pelati|polpa di pomodor|concentrato|\bsug(o|hi)\b|\bpesto\b"),
-    ("casa", r"detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|"
+    ("dolci", r"panetton|pandoro|colomba|patatine dolci|\bgelatin|zucchero a velo|\bbudin|crostat|plumcake|crema pastic|wafer|cracker dolci"),
+    ("dispensa", r"patatin|\bmais\b|piselli in|pan ?grattat|passata|pelati|polpa di pomodor|concentrato|\bsug(o|hi)\b|\bpesto\b"),
+    ("casa", r"acchiappacolor|fazzolett|coton|\bsacch[ei]\b|cuki|fondotint|\bcrema (viso|mani|corpo)|collutor|cerott|carta forno|carta igienic|assorbent|rasoi|lametti|struccant|cotton|dischetti|\bpile\b|batteri[ae]|lampadin|candel[ae]|insetticid|ammoniac|napisan|detergent|balsamo|profum|detersiv|ammorbid|sapone|shampoo|dentifric|spazzolin|carta igien|scottex|rotolon|swiffer|guant|"
              r"sacchett|pannolin|salviet|spugn|candegg|anticalc|sgrassat|deodorant|bagnoschiuma|lavastovigl|pril|"
              r"pellicol|alluminio|tovagliol|piatti di carta|bicchieri"),
     ("surgelati", r"surgelat|gelat|bastoncin|sofficin|findus|ghiacciol|barattolin"),
@@ -874,16 +875,16 @@ REPARTO_PAROLE = [
                 r"latte di|spremut|prosecco|spumant"),
     ("latticini", r"latte|yogurt|kefir|mozzarell|formagg|burro|ricott|panna|parmigian|grana|pecorin|stracchin|"
                   r"mascarpon|scamorz|provol|gorgonzol|uova|\buovo\b"),
-    ("carne", r"pollo|tacchin|manzo|maiale|vitell|hamburger|salsicc|prosciutt|speck|salam|mortadell|bresaol|"
+    ("carne", r"\blardo\b|coppa|bistecc|arrosto|polpett|spiedin|\btrota\b|orat[ae]|branzin|vongol|cozze|calamar|polpo|alici|acciug|cotechin|zampon|pollo|tacchin|manzo|maiale|vitell|hamburger|salsicc|prosciutt|speck|salam|mortadell|bresaol|"
               r"guancial|pancett|wurstel|pesce|salmone|tonno fresco|merluzz|gamber|cotolett|macinat|fesa|petto"),
-    ("pane", r"pane|pasta|spaghett|penne|fusill|rigaton|maccheron|farfall|midollin|pastin|gnocch|tortell|"
+    ("pane", r"\bpan\b|focacc|\bpinsa|puccia|tarall|cous ?cous|\bfarro\b|\borzo\b|quinoa|polenta|pane|pasta|spaghett|penne|fusill|rigaton|maccheron|farfall|midollin|pastin|gnocch|tortell|"
              r"ravioli|lasagn|riso|piadin|crackers|grissin|fette biscottate|sfogli|spatzle|trofie|paccher"),
-    ("frutta", r"mel[ae]\b|pere\b|banan|aranc|limon|mandarin|clementin|kiwi|uva\b|frag|lampon|mirtill|insalat|"
+    ("frutta", r"\blime\b|ananas|melon|anguri|pesch[ea]\b|albicocc|prugn|ciliegi|avocado|mango|castagn|noci\b|asparag|carciof|radicch|\bverza|zenzero|menta\b|timo\b|mel[ae]\b|pere\b|banan|aranc|limon|mandarin|clementin|kiwi|uva\b|frag|lampon|mirtill|insalat|"
                r"lattug|pomodor|zucchin|carot|patat|cipoll|aglio|basilic|prezzemol|salvia|rosmarin|funghi|"
                r"champignon|spinaci|broccol|cavol|finocch|peperon|melanzan|sedan|porr|zucca|rucola|verdur|frutta"),
-    ("dolci", r"biscott|cioccolat|nutella|merendin|torta|panetton|pandoro|marmellat|miele|brioche|cereali|"
+    ("dolci", r"frollin|cornflake|corn flakes|muesli|confettur|snack|barrett|biscott|cioccolat|nutella|merendin|torta|panetton|pandoro|marmellat|miele|brioche|cereali|"
               r"zucchero|caramell|dolc"),
-    ("dispensa", r"olio|aceto|sale\b|farina|lievit|passata|polpa|pelati|legum|fagiol|ceci|lentic|tonno|"
+    ("dispensa", r"origano|zafferan|curry|paprik|cannella|besciamell|salsa|aceto|olio|aceto|sale\b|farina|lievit|passata|polpa|pelati|legum|fagiol|ceci|lentic|tonno|"
                  r"sughi|sugo|pesto|maionese|ketchup|senape|spezie|pepe|dado|brodo|olive|capperi|conserv"),
 ]
 REPARTO_NOME = dict(REPARTI)
