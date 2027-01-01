@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 DATA_DIR = os.environ.get("CAMBUSA_DATA", "/data")
 WWW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www")
 UI_PORT = int(os.environ.get("CAMBUSA_UI_PORT", "8099"))
@@ -772,7 +772,7 @@ MCP_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 MCP_INSTRUCTIONS = (
     "Cambusa è la dispensa di casa (frigo, freezer, dispensa dolce, dispensa salato, pasta e riso, farine e torte, acqua latte e bevande, garage, cantinetta di casa, cantinetta in cantina) con scadenze, "
     "lista della spesa, abitudini giornaliere e scontrini. Per le domande veloci usa cambusa_riepilogo "
-    "e cambusa_cerca; per consumare o buttare usa cambusa_consuma (pezzi per bustine, capsule, vasetti, lavaggi; quantita per la confezione o una sua parte); per la lista usa cambusa_lista_spesa; "
+    "e cambusa_cerca; per segnare finito o sprecato usa cambusa_consuma (pezzi per bustine, capsule, vasetti, lavaggi; quantita per la confezione o una sua parte); per la lista usa cambusa_lista_spesa; "
     "per modifiche dettagliate leggi il documento e scrivi con cambusa_scrivi passando ifVersion. "
     "Il cibo fatto in casa non va mai messo nella lista della spesa. Rispondi in italiano."
 )
@@ -803,7 +803,9 @@ TOOLS = [
              "limite": {"type": "integer", "minimum": 1, "maximum": 500},
          }),
     tool("cambusa_consuma",
-         "Segna un prodotto come consumato o buttato, del tutto o in parte. Usa UNO solo tra 'pezzi' e 'quantita'. "
+         "Segna un prodotto come finito (mangiato, bevuto, usato) o sprecato, del tutto o in parte. "
+         "SPRECATO vale solo per cibo non consumato: scaduto, andato a male, avanzato e gettato. Se la persona dice di aver "
+         "buttato la bottiglia, la lattina, il vasetto o la confezione vuota, il prodotto è FINITO, non sprecato. Usa UNO solo tra 'pezzi' e 'quantita'. "
          "PEZZI: quando la persona dice un numero di unità contenute nella confezione, come bustine, capsule, vasetti, "
          "lavaggi, uova, biscotti (\"ho usato due bustine di tè\" = pezzi 2). Non convertirlo mai in frazione. "
          "QUANTITA: quando parla della confezione intera o di una sua parte (\"ho finito la pasta\" = 1, \"metà "
@@ -817,8 +819,9 @@ TOOLS = [
              "quantita": {"type": "number", "minimum": 0.25, "maximum": 1,
                           "description": "Frazione di UNA confezione. Predefinito 1 (intera). Non usarla con pezzi"},
              "pezzi": {"type": "integer", "minimum": 1,
-                       "description": "Numero di unità usate o buttate: bustine, capsule, vasetti, lavaggi, uova…"},
-             "buttato": {"type": "boolean", "description": "true se è stato buttato invece che consumato"},
+                       "description": "Numero di unità usate o sprecate: bustine, capsule, vasetti, lavaggi, uova…"},
+             "sprecato": {"type": "boolean",
+                          "description": "true solo se il cibo non è stato consumato: scaduto, andato a male o gettato"},
          }, ["id"]),
     tool("cambusa_lista_spesa",
          "Legge o modifica la lista della spesa.",
@@ -899,8 +902,8 @@ class MCP:
             return {"trovati": len(out), "prodotti": out[: int(a.get("limite") or 100)]}
         if name == "cambusa_consuma":
             if a.get("pezzi") is not None:
-                return self.p.consume_pieces(a["id"], a["pezzi"], bool(a.get("buttato")))
-            return self.p.consume(a["id"], a.get("quantita", 1), bool(a.get("buttato")))
+                return self.p.consume_pieces(a["id"], a["pezzi"], bool(a.get("sprecato") or a.get("buttato")))
+            return self.p.consume(a["id"], a.get("quantita", 1), bool(a.get("sprecato") or a.get("buttato")))
         if name == "cambusa_lista_spesa":
             act = a.get("azione")
             if act == "leggi":
@@ -1202,10 +1205,16 @@ class Base(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "Non trovato"})
         with open(p, "rb") as f:
             raw = f.read()
+        pagina = p == os.path.join(os.path.realpath(WWW_DIR), "index.html")
+        if pagina:
+            # ogni versione ha indirizzi propri per script e stili: il telefono non riusa quelli vecchi
+            raw = re.sub(r'(<script src="|<link rel="stylesheet" href=")([\w./-]+\.(?:js|css))"',
+                         lambda m: m.group(1) + m.group(2) + "?v=" + VERSION + '"', raw.decode("utf-8"))
+            raw = raw.replace("<head>", '<head>\n<script>window.CB_V="' + VERSION + '"</script>', 1).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", MIME.get(os.path.splitext(p)[1], "application/octet-stream"))
         self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-store" if pagina else "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         for k, v in self.extra_static.items():
@@ -1293,7 +1302,7 @@ class UIHandler(Base):
                 return self.static(path.lstrip("/"))
             parts = [unquote(p) for p in path[5:].split("/") if p]
             if method == "GET" and parts == ["rev"]:
-                return self.send_json(200, {"rev": app.store.rev()})
+                return self.send_json(200, {"rev": app.store.rev(), "v": VERSION})
             if method == "GET" and parts == ["status"]:
                 return self.send_json(200, {
                     "version": VERSION, "docs": app.store.count(),

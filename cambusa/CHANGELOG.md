@@ -1,5 +1,12 @@
 # Novità
 
+## 0.5.2
+
+- Nuove parole nelle schede: Aperto, Finito, Sprecato. "Sprecato" vale solo per il cibo non consumato (scaduto o andato a male).
+- Jarvis: "ho buttato la bottiglia vuota" conta come finito, non come spreco.
+- Dopo un aggiornamento Cambusa sul telefono si ricarica da sola e non mostra più la versione vecchia.
+- Temi sale nel menu, sotto Consumi.
+
 ## 0.5.1
 
 - Nuova sezione Temi: Smeraldo (standard), Laguna, Palcoscenico, Velluto, Miele e Torii, in chiaro e scuro. La scelta resta sul dispositivo.

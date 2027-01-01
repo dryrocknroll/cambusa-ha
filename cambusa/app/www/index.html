@@ -79,7 +79,7 @@ h1{font-size:clamp(38px,9vw,52px);font-weight:700;margin:6px 0 16px}
       <button class="big soloTel" type="button" onclick="TEL.semplice()">Versione semplice</button>
       <button class="big" id="addHand">Aggiungi a mano</button>
       <button class="big" id="addRcpt">Abbina lo scontrino</button>
-      <button class="big" id="addDone">Finito o buttato</button>
+      <button class="big" id="addDone">Finito o sprecato</button>
       <button class="big" type="button" onclick="TEMI.apri()">Temi</button>
     </div>
     <div class="gs"><input id="gq" type="search" placeholder="Cerca in tutta la casa: prodotto, marca, posto…" aria-label="Cerca in tutta la casa" autocomplete="off"><button id="gqX" type="button" aria-label="Cancella ricerca" hidden>×</button></div>
@@ -198,7 +198,7 @@ summary{cursor:pointer;font-weight:600;font-size:18px;min-height:44px;display:fl
 .waste b{color:var(--ink);font-size:20px}
 </style>
   <details id="histBox">
-    <summary id="histSum">Consumati e buttati</summary>
+    <summary id="histSum">Finiti e sprecati</summary>
     <div class="waste" id="waste"></div>
     <div class="hist" id="hist"></div>
   </details>
@@ -340,7 +340,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
     <section><div class="sh"><h3>Spesa per mese</h3><small>totale scontrini</small></div><div class="bars" id="spMonth"></div></section>
     <section><div class="sh"><h3>Per categoria</h3><small>prodotti abbinati agli scontrini</small></div><div class="scroll"><table class="st" id="spCat"></table></div></section>
     <section><div class="sh"><h3>Per negozio</h3></div><div class="scroll"><table class="st" id="spShop"></table></div></section>
-    <section><div class="sh"><h3>Spreco</h3><small>prodotti buttati</small></div><div class="scroll"><table class="st" id="spWaste"></table></div></section>
+    <section><div class="sh"><h3>Spreco</h3><small>prodotti sprecati</small></div><div class="scroll"><table class="st" id="spWaste"></table></div></section>
     <section>
       <div class="sh"><h3>Cronologia spese</h3><button class="btn" id="spAdd">Aggiungi spesa</button></div>
       <div class="cpan" id="spForm" hidden>
@@ -437,7 +437,7 @@ table.st{border-collapse:collapse;width:100%;font-size:15px}
 
 <div class="sheet" id="shDone" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dnT">
-    <div class="ph"><h3 id="dnT">Finito o buttato</h3><button class="close" data-close aria-label="Chiudi">×</button></div>
+    <div class="ph"><h3 id="dnT">Finito o sprecato</h3><button class="close" data-close aria-label="Chiudi">×</button></div>
     <p class="tnote" style="margin-top:0">Inquadra la confezione prima di buttarla: Claude la riconosce e la toglie dalla dispensa.</p>
     <div class="locs" id="dnMode"></div>
     <button class="btn camb" style="margin-top:12px" type="button" data-cam="dnFile" data-lim="1">📷 Apri la fotocamera</button>
@@ -550,11 +550,11 @@ function render(){
   $('#cntAll').textContent=A.length+' prodotti';
   $('#listAll').innerHTML=all.length?all.map(card).join(''):`<div class="empty">${A.length?'Nessun prodotto con questo filtro.':'La dispensa è vuota: aggiungi la prima spesa dalle foto.'}</div>`;
   const H=items.filter(i=>i.status==='consumed'||i.status==='discarded').sort((a,b)=>(b.doneTs||0)-(a.doneTs||0));
-  $('#histSum').textContent='Consumati e buttati ('+H.length+')';
+  $('#histSum').textContent='Finiti e sprecati ('+H.length+')';
   const m=ymd(today()).slice(0,7),Hm=H.filter(i=>String(i.doneAt||'').startsWith(m));
   const val=(L,f)=>L.reduce((s,i)=>s+(money(i.price)||0)*(+i.qty||1)*(f?+(i.opened?i.portion??1:1):1),0);
-  $('#waste').innerHTML=`<span><b>${Hm.filter(i=>i.status==='consumed').length}</b> consumati questo mese</span><span><b>${Hm.filter(i=>i.status==='discarded').length}</b> buttati questo mese</span><span><b>${esc(eur(val(Hm.filter(i=>i.status==='discarded'))))}</b> di spreco questo mese</span><span><b>${esc(eur(val(A,true)))}</b> di valore in casa</span>`;
-  $('#hist').innerHTML=H.slice(0,40).map(i=>`<div class="hr"><span>${esc(i.name)} <small>· ${i.status==='consumed'?'consumato':'buttato'} il ${esc(i.doneAt||'')}</small></span><button class="link" data-restore="${esc(i.id)}">Ripristina</button></div>`).join('')||'<div class="msg">Ancora niente.</div>';
+  $('#waste').innerHTML=`<span><b>${Hm.filter(i=>i.status==='consumed').length}</b> finiti questo mese</span><span><b>${Hm.filter(i=>i.status==='discarded').length}</b> sprecati questo mese</span><span><b>${esc(eur(val(Hm.filter(i=>i.status==='discarded'))))}</b> di spreco questo mese</span><span><b>${esc(eur(val(A,true)))}</b> di valore in casa</span>`;
+  $('#hist').innerHTML=H.slice(0,40).map(i=>`<div class="hr"><span>${esc(i.name)} <small>· ${i.status==='consumed'?'finito':'sprecato'} il ${esc(i.doneAt||'')}</small></span><button class="link" data-restore="${esc(i.id)}">Ripristina</button></div>`).join('')||'<div class="msg">Ancora niente.</div>';
 }
 
 function setState(t){const s=$('#state');s.hidden=!t;s.textContent=t||''}
@@ -680,18 +680,18 @@ function drawItem(){
   ${c.estimated?'<span class="est">Data stimata da Claude: correggila se la trovi sulla confezione</span>':''}
   <div id="frzHint"></div>
   <span class="lbl">Confezione aperta</span>
-  ${c.opened?`<div class="f"><label>Aperto il<input data-c="openedAt" type="date" value="${esc(c.openedAt)}"></label></div><span class="lbl">Quanto ne resta</span><div class="port">${[1,.75,.5,.25].map(p=>`<button class="chip" data-p="${p}" aria-pressed="${+(c.portion??1)===p}">${PORT[String(p)]}</button>`).join('')}</div>`:`<button class="btn" id="openIt">${multi?'Apri una confezione':'Segna come aperto'}</button>`}
+  ${c.opened?`<div class="f"><label>Aperto il<input data-c="openedAt" type="date" value="${esc(c.openedAt)}"></label></div><span class="lbl">Quanto ne resta</span><div class="port">${[1,.75,.5,.25].map(p=>`<button class="chip" data-p="${p}" aria-pressed="${+(c.portion??1)===p}">${PORT[String(p)]}</button>`).join('')}</div>`:`<button class="btn" id="openIt">${multi?'Aperta una confezione':'Aperto'}</button>`}
   ${isHome(c)?'':`<button class="btn" id="liAddIt" ${inList(c.name)?'disabled':''}>${inList(c.name)?'Già nella lista della spesa':'Metti nella lista della spesa'}</button>`}
-  <div class="row2"><button class="btn go" id="saveIt">Salva modifiche</button><button class="btn" id="eatIt">${multi?'Consumata 1 confezione':'Consumato'}</button><button class="btn bad" id="tossIt">${multi?'Buttata 1 confezione':'Buttato'}</button></div>
+  <div class="row2"><button class="btn go" id="saveIt">Salva modifiche</button><button class="btn" id="eatIt">${multi?'Finita 1 confezione':'Finito'}</button><button class="btn bad" id="tossIt" title="Scaduto o andato a male, non mangiato">${multi?'Sprecata 1 confezione':'Sprecato'}</button></div>
   <div class="row2"><button class="link" id="delIt">Elimina dalla lista</button></div>
   <span class="lbl">Consumo abituale</span>
   ${rtForm(c)}
   <div class="msg" id="itMsg"></div>`;
   frz();
 }
-// segna finito o buttato e restituisce messaggio e annullamento
+// segna finito o sprecato e restituisce messaggio e annullamento
 async function concludi(c,st){
-  const prev=items.find(i=>i.id===c.id),back={...(prev||c)},word=st==='consumed'?'consumat':'buttat',fine={qty:1,status:st,doneAt:ymd(today()),doneTs:Date.now()};
+  const prev=items.find(i=>i.id===c.id),back={...(prev||c)},word=st==='consumed'?'finit':'sprecat',fine={qty:1,status:st,doneAt:ymd(today()),doneTs:Date.now()};
   if(+c.qty>1){const done={...c,...fine,id:uid()};await put({...c,qty:+c.qty-1});await put(done);return['1 confezione '+word+'a',async()=>{await put(back);await del(done.id)}]}
   await put({...c,...fine,qty:c.qty});const lid=st==='consumed'?await addToList(c,'finito'):null;
   return[(c.name||'Prodotto')+' '+word+'o'+(lid?', messo in lista':''),async()=>{await put(back);if(lid)await db.doc('shopping/'+lid).delete()}];
@@ -891,10 +891,10 @@ async function rtClick(t){
   }catch(e){toast('Salvataggio non riuscito')}
 }
 
-/* ---------- finito o buttato (foto) ---------- */
-function drawDnMode(){$('#dnMode').innerHTML=[['consumed','Finito'],['discarded','Buttato, non consumato']].map(([a,b])=>`<button class="chip" data-dm="${a}" aria-pressed="${dnMode===a}">${b}</button>`).join('')}
+/* ---------- finito o sprecato (foto) ---------- */
+function drawDnMode(){$('#dnMode').innerHTML=[['consumed','Finito'],['discarded','Sprecato, non consumato']].map(([a,b])=>`<button class="chip" data-dm="${a}" aria-pressed="${dnMode===a}">${b}</button>`).join('')}
 $('#addDone').onclick=()=>{dnMode='consumed';drawDnMode();$('#dnOut').innerHTML='';$('#dnFile').value='';$('#dnMsg').textContent='';openSheet('#shDone')};
-$('#dnMode').onclick=e=>{const b=e.target.closest('[data-dm]');if(!b)return;dnMode=b.dataset.dm;drawDnMode();$('#dnOut').querySelectorAll('[data-dn]').forEach(x=>x.lastElementChild.textContent=dnMode==='consumed'?'Segna finito':'Segna buttato')};
+$('#dnMode').onclick=e=>{const b=e.target.closest('[data-dm]');if(!b)return;dnMode=b.dataset.dm;drawDnMode();$('#dnOut').querySelectorAll('[data-dn]').forEach(x=>x.lastElementChild.textContent=dnMode==='consumed'?'Segna finito':'Segna sprecato')};
 let dnBusy=false,dnCand=[];
 $('#dnFile').onchange=async e=>{
   const f=e.target.files[0];if(!f||dnBusy)return;dnBusy=true;const m=$('#dnMsg');m.className='msg';m.innerHTML='<span class="spin"></span>Riconosco la confezione…';$('#dnOut').innerHTML='';
@@ -906,13 +906,13 @@ $('#dnFile').onchange=async e=>{
     dnCand=ids;
     if(out?.certo===true&&ids.length===1){await dnDo(ids[0]);return}
     m.textContent=ids.length?(out?.certo&&ids.length===1?'Trovato. Conferma con un tocco:':'Quale di questi è?')+(out?.visto?' ('+String(out.visto).slice(0,60)+')':''):'Non lo trovo in dispensa'+(out?.visto?': sembra '+String(out.visto).slice(0,60):'')+'. Puoi segnarlo a mano dalla sua scheda.';
-    $('#dnOut').innerHTML=ids.map((it,k)=>`<button class="card ic" data-dn="${k}">${ICONE.di(it)}<div><div class="n">${esc(it.name)}</div><div class="sub">${esc([it.brand,it.format,LN[it.location]?.n,+it.qty>1?'× '+it.qty:''].filter(Boolean).join(' · '))}</div></div><span class="pill ${dnMode==='consumed'?'ok':'x'}">${dnMode==='consumed'?'Segna finito':'Segna buttato'}</span></button>`).join('');
+    $('#dnOut').innerHTML=ids.map((it,k)=>`<button class="card ic" data-dn="${k}">${ICONE.di(it)}<div><div class="n">${esc(it.name)}</div><div class="sub">${esc([it.brand,it.format,LN[it.location]?.n,+it.qty>1?'× '+it.qty:''].filter(Boolean).join(' · '))}</div></div><span class="pill ${dnMode==='consumed'?'ok':'x'}">${dnMode==='consumed'?'Segna finito':'Segna sprecato'}</span></button>`).join('');
   }catch(err){m.className='msg err';m.textContent=err&&err.code==='rate_limited'?'Troppe richieste ravvicinate: riprova tra un minuto.':aiErr(err,'Non sono riuscito a riconoscerla. Riprova con più luce.')}
   finally{dnBusy=false;$('#dnFile').value=''}
 };
 async function dnDo(it0){
   const it=items.find(i=>i.id===it0.id);if(!it||!ready)return;
-  const st=dnMode,back={...it},word=st==='consumed'?'finito':'buttato';
+  const st=dnMode,back={...it},word=st==='consumed'?'finito':'sprecato';
   try{
     if(+it.qty>1){const done={...it,id:uid(),qty:1,status:st,doneAt:ymd(today()),doneTs:Date.now()};await put({...it,qty:+it.qty-1});await put(done);closeSheets();toast(it.name+': 1 confezione '+word.replace(/o$/,'a'),async()=>{await put(back);await del(done.id)})}
     else{await put({...it,status:st,doneAt:ymd(today()),doneTs:Date.now()});const lid=st==='consumed'?await addToList(it,'finito'):null;closeSheets();toast(it.name+' '+word+(lid?', messo in lista':''),async()=>{await put(back);if(lid)await db.doc('shopping/'+lid).delete()})}
@@ -937,7 +937,7 @@ function drawSpese(){
   const vE=eaten.reduce((s,i)=>s+val(i),0),vW=wasted.reduce((s,i)=>s+val(i),0);
   const home=active().reduce((s,i)=>s+val(i)*(i.opened?+(i.portion??1):1),0);
   $('#spCnt').textContent=R.length+(R.length===1?' spesa':' spese');
-  const K=[[eur(tot),'speso'],[String(R.length),R.length===1?'spesa':'spese'],[R.length?eur(tot/R.length):'–','spesa media'],[eur(vE),'consumato'],[eur(vW)+(vE+vW?' · '+Math.round(vW/(vE+vW)*100)+'%':''),'buttato',vW>0],[eur(home),'valore in casa ora']];
+  const K=[[eur(tot),'speso'],[String(R.length),R.length===1?'spesa':'spese'],[R.length?eur(tot/R.length):'–','spesa media'],[eur(vE),'consumato'],[eur(vW)+(vE+vW?' · '+Math.round(vW/(vE+vW)*100)+'%':''),'sprecato',vW>0],[eur(home),'valore in casa ora']];
   $('#spKpi').innerHTML=K.map(([b,l,bad])=>`<div class="kpi${bad?' bad':''}"><b>${esc(b)}</b><span>${esc(l)}</span></div>`).join('');
   // per mese: ultimi 6 (o 12)
   const nM=spPer==='year'||spPer==='all'?12:6,t=today(),months=[];
@@ -953,12 +953,12 @@ function drawSpese(){
   const shops=Object.entries(bs).sort((a,b)=>b[1].v-a[1].v);
   $('#spShop').innerHTML=shops.length?`<thead><tr><th>Negozio</th><th class="n">Spese</th><th class="n">Totale</th><th class="n">Media</th></tr></thead><tbody>${shops.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${esc(eur(o.v))}</td><td class="n">${esc(eur(o.v/o.n))}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td style="color:var(--mute)">Nessuna spesa in questo periodo.</td></tr></tbody>';
   // spreco
-  $('#spWaste').innerHTML=wasted.length?`<thead><tr><th>Prodotto</th><th>Buttato il</th><th class="n">Valore</th></tr></thead><tbody>${wasted.sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt))).map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(fmt(parse(i.doneAt)))}</td><td class="n">${esc(eur(val(i)))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Totale</td><td class="n">${esc(eur(vW))}</td></tr></tfoot>`:'<tbody><tr><td style="color:var(--mute)">Niente buttato in questo periodo.</td></tr></tbody>';
+  $('#spWaste').innerHTML=wasted.length?`<thead><tr><th>Prodotto</th><th>Sprecato il</th><th class="n">Valore</th></tr></thead><tbody>${wasted.sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt))).map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(fmt(parse(i.doneAt)))}</td><td class="n">${esc(eur(val(i)))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Totale</td><td class="n">${esc(eur(vW))}</td></tr></tfoot>`:'<tbody><tr><td style="color:var(--mute)">Niente sprecato in questo periodo.</td></tr></tbody>';
   // cronologia
   const L=$('#spList');if(L.contains(document.activeElement))return;
   const open=new Set([...L.querySelectorAll('details[open]')].map(d=>d.dataset.rid));
   L.innerHTML=R.length?R.map(r=>{const I=recItems(r).sort((a,b)=>val(b)-val(a)),ti=I.reduce((s,i)=>s+val(i),0),diff=(money(r.total)||0)-ti;
-    return `<details class="rcpt" data-rid="${esc(r.id)}"${open.has(r.id)?' open':''}><summary><span>${esc(fmt(parse(r.date)))} · ${esc(r.shop||'Negozio')}<small>${I.length} prodotti registrati${r.notes?' · '+esc(r.notes):''}</small></span><b>${esc(eur(r.total))}</b></summary><div class="rbody">${I.map(i=>`<div class="ri"><span>${esc(i.name)}${+i.qty>1?' × '+esc(i.qty):''}${i.status==='consumed'?' · consumato':i.status==='discarded'?' · buttato':''}</span><span>${esc(eur(val(i)))}</span></div>`).join('')}${I.length&&Math.abs(diff)>0.005?`<div class="ri muted"><span>${diff>0?'Non abbinato (buste, altro)':'Differenza'}</span><span>${esc(eur(diff))}</span></div>`:''}<div class="f"><label>Totale €<input class="fld" data-rt="total" value="${esc(pIn(r.total))}" inputmode="decimal"></label><label>Note<input class="fld" data-rt="notes" value="${esc(r.notes||'')}"></label></div><div class="row2"><button class="link" data-rdel>Elimina spesa</button></div></div></details>`}).join(''):'<div class="empty">Nessuna spesa in questo periodo. Le spese si registrano da "Abbina lo scontrino" o con "Aggiungi spesa".</div>';
+    return `<details class="rcpt" data-rid="${esc(r.id)}"${open.has(r.id)?' open':''}><summary><span>${esc(fmt(parse(r.date)))} · ${esc(r.shop||'Negozio')}<small>${I.length} prodotti registrati${r.notes?' · '+esc(r.notes):''}</small></span><b>${esc(eur(r.total))}</b></summary><div class="rbody">${I.map(i=>`<div class="ri"><span>${esc(i.name)}${+i.qty>1?' × '+esc(i.qty):''}${i.status==='consumed'?' · finito':i.status==='discarded'?' · sprecato':''}</span><span>${esc(eur(val(i)))}</span></div>`).join('')}${I.length&&Math.abs(diff)>0.005?`<div class="ri muted"><span>${diff>0?'Non abbinato (buste, altro)':'Differenza'}</span><span>${esc(eur(diff))}</span></div>`:''}<div class="f"><label>Totale €<input class="fld" data-rt="total" value="${esc(pIn(r.total))}" inputmode="decimal"></label><label>Note<input class="fld" data-rt="notes" value="${esc(r.notes||'')}"></label></div><div class="row2"><button class="link" data-rdel>Elimina spesa</button></div></div></details>`}).join(''):'<div class="empty">Nessuna spesa in questo periodo. Le spese si registrano da "Abbina lo scontrino" o con "Aggiungi spesa".</div>';
 }
 $('#spPer').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;spPer=b.dataset.sp;drawSpese()};
 $('#spAdd').onclick=()=>{const f=$('#spForm');f.hidden=!f.hidden;if(!f.hidden){$('#spDate').value=ymd(today());$('#spShopIn').focus()}};
@@ -989,7 +989,7 @@ const BF=[
  {k:'opened',l:'Aperto',t:'bool',w:80},{k:'openedAt',l:'Aperto il',t:'date'},
  {k:'portion',l:'Porzione',t:'sel',o:[['1','intera'],['0.75','¾'],['0.5','½'],['0.25','¼']],w:100},
  {k:'category',l:'Categoria',t:'sel',o:Object.keys(AFTER).map(c=>[c,c]),w:140},
- {k:'status',l:'Stato',t:'sel',o:[['active','In casa'],['consumed','Consumato'],['discarded','Buttato']],w:130},
+ {k:'status',l:'Stato',t:'sel',o:[['active','In casa'],['consumed','Finito'],['discarded','Sprecato']],w:130},
  {k:'addedAt',l:'Aggiunto il',t:'date'},{k:'shop',l:'Negozio',t:'text'},{k:'receiptDate',l:'Data scontrino',t:'date'},
  {k:'notes',l:'Note',t:'text',w:220}];
 const TY={text:'testo',number:'numero',date:'data',bool:'sì / no'};
@@ -1029,7 +1029,7 @@ function tRows(){
 }
 function drawTable(){
   const tb=$('#tbl');
-  $('#tFilt').innerHTML=[['active','In casa'],['done','Consumati e buttati'],['all','Tutti']].map(([a,b])=>`<button class="chip" data-tf="${a}" aria-pressed="${tFilter===a}">${b}</button>`).join('');
+  $('#tFilt').innerHTML=[['active','In casa'],['done','Finiti e sprecati'],['all','Tutti']].map(([a,b])=>`<button class="chip" data-tf="${a}" aria-pressed="${tFilter===a}">${b}</button>`).join('');
   drawCols();
   if(tb.contains(document.activeElement)){tDirty=true;return}
   tDirty=false;
@@ -1247,7 +1247,7 @@ function drawCal(){
     out+=`<div class="calsub">Spesa</div>`+o.rc.map(r=>`<div class="calrow"><span>${esc(r.shop||'Negozio')}${r.notes?' <small>· '+esc(r.notes)+'</small>':''}</span><b>${esc(eur(r.total))}</b></div>`).join('');
     if(o.buy.length)out+=`<div class="calrow"><small>${o.buy.length} prodotti registrati: ${esc(o.buy.slice(0,12).map(i=>i.name).join(', '))}${o.buy.length>12?'…':''}</small></div>`;
   }
-  if(o.done.length)out+=`<div class="calsub">Finiti e buttati (${o.done.length})</div>`+o.done.map(i=>`<div class="calrow"><span>${esc(i.name)}</span><small>${i.status==='consumed'?'consumato':'buttato'}</small></div>`).join('');
+  if(o.done.length)out+=`<div class="calsub">Finiti e sprecati (${o.done.length})</div>`+o.done.map(i=>`<div class="calrow"><span>${esc(i.name)}</span><small>${i.status==='consumed'?'finito':'sprecato'}</small></div>`).join('');
   $('#calD').innerHTML=out||'<div class="empty">Niente in questo giorno.</div>';
 }
 $('#calG').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;calSel=b.dataset.cd;const d=parse(calSel);if(d.getMonth()!==calM.getMonth()){calM=new Date(d.getFullYear(),d.getMonth(),1)}drawCal()});
@@ -1307,7 +1307,7 @@ function drawSearch(){
   let h='';
   if(A.length)h+=`<div class="calsub">In casa: ${A.length} prodott${A.length===1?'o':'i'}${sumQ!==A.length?', '+sumQ+' confezioni':''}${Object.keys(byLoc).length>1?' · '+Object.entries(byLoc).map(([k,v])=>esc(k)+' '+v.length).join(', '):''}</div><div class="list two">${A.map(card).join('')}</div>`;
   if(S.length)h+=`<div class="calsub">Nella lista della spesa</div>`+S.map(s=>`<div class="calrow"><span>${esc(s.name)}${s.note?' <small>· '+esc(s.note)+'</small>':''}</span><small>${s.done?'preso':'da prendere'}</small></div>`).join('');
-  if(H.length)h+=`<div class="calsub">Finiti e buttati</div>`+H.slice(0,30).map(i=>`<div class="hr"><span>${esc(i.name)} <small>· ${i.status==='consumed'?'consumato':'buttato'} il ${esc(i.doneAt||'')}</small></span><button class="link" data-restore="${esc(i.id)}">Ripristina</button></div>`).join('');
+  if(H.length)h+=`<div class="calsub">Finiti e sprecati</div>`+H.slice(0,30).map(i=>`<div class="hr"><span>${esc(i.name)} <small>· ${i.status==='consumed'?'finito':'sprecato'} il ${esc(i.doneAt||'')}</small></span><button class="link" data-restore="${esc(i.id)}">Ripristina</button></div>`).join('');
   if(!tot)h=`<div class="empty">Non ho trovato niente. Prova con meno parole o con la marca.${ready?'':' La dispensa si sta ancora caricando.'}</div>`;
   $('#srOut').innerHTML=h;
 }

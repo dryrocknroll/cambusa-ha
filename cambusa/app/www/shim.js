@@ -62,10 +62,18 @@
     } catch (e) { if (w.err) w.err(e) }
   }
 
+  // versione nuova sul server: ricarica la pagina, una volta sola per versione e non mentre si scrive
+  function nuova(v) {
+    if (!v || !window.CB_V || v === window.CB_V || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return false;
+    try { if (sessionStorage.getItem('cb.ric') === v) return false; sessionStorage.setItem('cb.ric', v) } catch (e) { return false }
+    location.reload(); return true;
+  }
+
   async function tick(force) {
     if (busy) return; busy = true;
     try {
       const r = await api('rev');
+      if (nuova(r.v)) return;
       if (force || r.rev !== rev) { rev = r.rev; await Promise.all([...watchers].map(load)) }
       fails = 0; lastOk = new Date(); online(true);
     } catch (e) { if (e.chiave) return; if (++fails > 1 || !navigator.onLine || !wasOnline) online(false, !!e.net) } finally { busy = false }

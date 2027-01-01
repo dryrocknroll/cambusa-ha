@@ -43,7 +43,7 @@
 #telS .q button,#telS .ch button{min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:none}#telS .q button{font-size:19px}
 #telS .q button[aria-pressed=true],#telS .ch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #telS .B{width:100%;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:none;font-weight:650}#telS .B.g{background:var(--bt);border:0;color:#fff;font-size:19px}#telS .B:disabled{opacity:.5}
-.due{display:flex;gap:10px;margin-top:10px}
+.due{display:flex;gap:10px;margin-top:10px}#telS .sp{margin:8px 2px 0;font-size:14px;color:var(--mute)}
 .ce{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:2px solid var(--ink)}.ce input{flex:1;min-width:0;border:0;background:none;outline:0;min-height:48px;font-size:19px!important}
 .ds{flex:none;width:60px;height:66px;background:var(--sh);border-bottom:5px solid var(--rip);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.ds svg{display:block;font-family:inherit}
 #telS .et{display:block;margin-top:16px;font-weight:600}#telS .et input{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:400}
